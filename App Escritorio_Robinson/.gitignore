@@ -1,0 +1,42 @@
+# === Agentes de IA y asistentes locales ===
+.agent/
+.agents/
+.claude/
+.cursor/
+.windsurf/
+.continue/
+.codeium/
+.tabnine/
+.aider*
+**/AGENTS.md
+**/CLAUDE.md
+**/.cursorrules
+**/.windsurfrules
+
+# === Variables de entorno y secretos ===
+.env
+.env.local
+.env.*.local
+
+# === Python: cachés y entornos virtuales ===
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# === Java: compilados y artefactos ===
+*.class
+*.jar
+target/
+out/
+build/
+
+# === Editores y sistema operativo ===
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
