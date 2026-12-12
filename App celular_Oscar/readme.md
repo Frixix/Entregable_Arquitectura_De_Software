@@ -48,3 +48,38 @@ La aplicación móvil se integrará con los componentes compartidos del sistema 
 - Definición de la API y mecanismo de integración.
 - Paleta de colores y logotipo.
 - Perfiles y permisos de usuario.
+
+## 8. Avances del desarrollo móvil
+
+### Primera versión funcional
+
+Se ha creado la estructura inicial de la aplicación móvil ReservaCanchas utilizando Android Studio, Kotlin y Jetpack Compose.
+
+**Actividades realizadas:**
+
+- Creación del proyecto Android.
+- Organización de paquetes: data, models, navigation y screens.
+- Desarrollo de la pantalla principal (HomeScreen).
+- Creación de la pantalla de consulta de canchas (CanchasScreen).
+- Implementación de navegación entre ambas pantallas.
+- Configuración de un emulador Pixel 6 para realizar pruebas.
+
+### Pruebas realizadas
+
+- Compilación exitosa del proyecto.
+- Instalación y ejecución en el emulador Android.
+- Verificación del acceso a la pantalla de consulta de canchas.
+- Verificación del regreso a la pantalla principal.
+
+### Estado actual
+
+La aplicación cuenta con dos pantallas funcionales y navegación básica.
+
+**Próximas actividades:**
+
+- Incorporar tarjetas visuales de escenarios deportivos.
+- Desarrollar la consulta de disponibilidad.
+- Implementar la gestión de reservas.
+- Definir la integración con los componentes compartidos del sistema SIRCD.
+- Aplicar la identidad visual acordada por el equipo.
+
