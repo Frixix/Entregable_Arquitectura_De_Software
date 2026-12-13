@@ -8,7 +8,6 @@ if (!isset($_SESSION['id_usuario'])) {
 
 $fecha_seleccionada = isset($_GET['fecha']) ? $_GET['fecha'] : date('Y-m-d');
 
-// Consultar canchas disponibles y sus horarios, excluyendo las ya reservadas
 $consulta = "
 SELECT c.id_cancha, c.nombre, c.deporte, c.tarifa, c.restricciones, h.id_horario, h.hora_inicio, h.hora_fin
 FROM canchas c
@@ -151,3 +150,4 @@ $resultado = mysqli_query($conexion, $consulta);
     </div>
 </body>
 </html>
+

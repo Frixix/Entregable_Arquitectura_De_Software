@@ -93,6 +93,9 @@ $resultado = mysqli_query($conexion, $consulta);
             <?php if(isset($_GET['exito'])): ?>
                 <div class="alerta exito"><?php echo $_GET['exito']; ?></div>
             <?php endif; ?>
+            <?php if(isset($_GET['error'])): ?>
+                <div class="alerta error"><?php echo $_GET['error']; ?></div>
+            <?php endif; ?>
             
             <?php if(mysqli_num_rows($resultado) > 0): ?>
                 <table>
@@ -103,6 +106,7 @@ $resultado = mysqli_query($conexion, $consulta);
                             <th>Fecha</th>
                             <th>Horario</th>
                             <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -113,6 +117,15 @@ $resultado = mysqli_query($conexion, $consulta);
                             <td><?php echo $fila['fecha_reserva']; ?></td>
                             <td><?php echo $fila['hora_inicio'] . " - " . $fila['hora_fin']; ?></td>
                             <td><?php echo $fila['estado']; ?></td>
+                            <td>
+                                <?php if ($fila['estado'] == 'PENDIENTE'): ?>
+                                    <a href="pago.php?id_reserva=<?php echo $fila['id_reserva']; ?>" style="color:#27ae60; font-weight:bold; text-decoration:none;">💳 Pagar</a>
+                                    <br>
+                                    <a href="cancelar_reserva.php?id_reserva=<?php echo $fila['id_reserva']; ?>" onclick="return confirm('¿Seguro que quieres cancelar esta reserva?')" style="color:#c53030; font-weight:bold; text-decoration:none;">Cancelar</a>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
                         </tr>
                         <?php endwhile; ?>
                     </tbody>
@@ -124,3 +137,4 @@ $resultado = mysqli_query($conexion, $consulta);
     </div>
 </body>
 </html>
+
