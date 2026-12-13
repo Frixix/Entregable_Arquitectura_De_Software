@@ -3,7 +3,7 @@
 ## 📌 Módulo Web
 
 ### 📋 Descripción
-Este módulo corresponde a la **aplicación web** del sistema SIRCD, desarrollado en **PHP, HTML y CSS**. Permite a los usuarios registrarse, iniciar sesión, consultar la disponibilidad de las canchas deportivas, realizar reservas, visualizar sus reservas y al administrador gestionar todas las reservas del sistema.
+Este módulo corresponde a la **aplicación web** del sistema SIRCD, desarrollado en **PHP, HTML y CSS**. Permite a los usuarios registrarse, iniciar sesión, consultar la disponibilidad de las canchas deportivas, realizar reservas, cancelarlas, simular el pago con factura ficticia, visualizar sus reservas y al administrador gestionar todas las reservas del sistema.
 
 ### 🛠️ Tecnologías utilizadas
 - **PHP**: Lógica del sistema y conexión a la base de datos
@@ -33,6 +33,8 @@ App web/
 ┣ disponibilidad.php
 ┣ realizar_reserva.php
 ┣ mis_reservas.php
+┣ cancelar_reserva.php
+┣ pago.php
 ┣ admin_panel.php
 ┣ estilos.css
 ┗ README.md
@@ -44,7 +46,12 @@ App web/
 - Registrarse en el sistema
 - Iniciar y cerrar sesión
 - Consultar disponibilidad de canchas por fecha
-- Realizar reservas
+- Realizar reservas (con validación para evitar duplicados)
+- Cancelar reservas que se encuentren en estado PENDIENTE
+- Simular el pago de la reserva con generación de factura ficticia:
+  - 💳 Tarjeta de Crédito / Débito
+  - 🏦 Transferencia Bancaria
+  - 💵 Efectivo (Ventanilla / Banco)
 - Visualizar las reservas realizadas
 
 #### ⚙️ Administrador
@@ -56,15 +63,15 @@ App web/
 1. Abrir el panel de XAMPP y encender **Apache** y **MySQL**
 2. Crear la base de datos `sircd` en phpMyAdmin
 3. Importar el archivo `.sql` de la base de datos
-4. Abrir el navegador con la dirección:
+4. Agregar el campo `metodo_pago` a la tabla `reservas` con:
+```sql
+ALTER TABLE reservas ADD COLUMN metodo_pago VARCHAR(50) NULL;
 ```
 
-[http://localhost/ACA%20ARQUITECTURA%20DE%20SOFTWARE/Entregable_Arquitectura_De_Software/App%20web/login.html](http://localhost/ACA%20ARQUITECTURA%20DE%20SOFTWARE/Entregable_Arquitectura_De_Software/App%20web/login.html)
+5. Abrir el navegador con la dirección:
 
 ```
-5. Para crear un administrador: registrar un usuario normalmente y luego cambiar su `tipo_usuario` a `ADMINISTRADOR` directamente en la tabla `usuarios` desde phpMyAdmin.
-
-### 📌 Notas
-- Las contraseñas se guardan de forma **hasheada** en la base de datos por seguridad.
-- El archivo `conexion.php` contiene la conexión única a la base de datos.
+http://localhost/ACA%20ARQUITECTURA%20DE%20SOFTWARE/Entregable_Arquitectura_De_Software/App%20web/login.html
 ```
+
+6. Para crear un administrador: registrar un usuario normalmente y luego cambiar su `tipo_usuario` a `ADMINISTRADOR` directamente en la tabla `usuarios` desde phpMyAdmin.
