@@ -10,10 +10,13 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Sequence
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Marcador para reutilizar el id generado por la sentencia anterior en una transacción.
+ID_ANTERIOR = "{id_anterior}"
 
 
 def cargar_entorno_local(ruta_env: Optional[Path] = None) -> None:
@@ -50,9 +53,9 @@ class ConfiguracionBD:
     def desde_entorno(cls) -> "ConfiguracionBD":
         cargar_entorno_local()
         return cls(
-            engine=os.getenv("DB_ENGINE", "postgresql").strip().lower(),
+            engine=os.getenv("DB_ENGINE", "mysql").strip().lower(),
             host=os.getenv("DB_HOST", "").strip(),
-            port=int(os.getenv("DB_PORT", "5432")),
+            port=int(os.getenv("DB_PORT", "3306")),
             name=os.getenv("DB_NAME", "").strip(),
             user=os.getenv("DB_USER", "").strip(),
             password=os.getenv("DB_PASSWORD", ""),
@@ -158,9 +161,12 @@ class ConexionBD:
 
         try:
             conn = self.conectar()
-            with conn.cursor() as cursor:
+            cursor = conn.cursor()
+            try:
                 cursor.execute("SELECT 1")
                 cursor.fetchone()
+            finally:
+                cursor.close()
             return True, f"Conexión exitosa a {self.config.engine} ({self.config.host}:{self.config.port})."
         except Exception as exc:  # noqa: BLE001 - diagnóstico seguro hacia UI
             return False, f"Sin conexión a BD compartida: {exc}"
@@ -171,11 +177,44 @@ class ConexionBD:
         """Ejecuta una consulta de lectura parametrizada y devuelve filas como diccionarios."""
         conn = self.conectar()
         try:
-            with conn.cursor() as cursor:
+            cursor = conn.cursor()
+            try:
                 cursor.execute(sql, tuple(params or ()))
                 columnas = [col[0] for col in (cursor.description or ())]
                 filas = cursor.fetchall()
                 return [dict(zip(columnas, fila)) for fila in filas]
+            finally:
+                cursor.close()
+        finally:
+            self.cerrar()
+
+    def ejecutar_transaccion(self, sentencias: Sequence[tuple[str, Iterable[Any]]]) -> list[int]:
+        """
+        Ejecuta varias sentencias de escritura parametrizadas en una sola transacción.
+
+        Cada sentencia puede usar el marcador `{id_anterior}` dentro de sus parámetros
+        (como valor literal) para recibir el id generado por la sentencia previa.
+        Devuelve la lista de ids autogenerados (`lastrowid`) de cada sentencia.
+        Si alguna falla, se revierte todo (rollback).
+        """
+        conn = self.conectar()
+        ids: list[int] = []
+        try:
+            cursor = conn.cursor()
+            try:
+                for sql, params in sentencias:
+                    valores = tuple(
+                        (ids[-1] if ids else None) if p == ID_ANTERIOR else p for p in (params or ())
+                    )
+                    cursor.execute(sql, valores)
+                    ids.append(int(getattr(cursor, "lastrowid", 0) or 0))
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                cursor.close()
+            return ids
         finally:
             self.cerrar()
 

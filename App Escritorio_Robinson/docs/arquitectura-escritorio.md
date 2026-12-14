@@ -44,6 +44,7 @@ El módulo de escritorio proporciona una estación de operación y administraci�
 
 - El módulo de escritorio **no duplica ni modifica la definición estructural** de la carpeta `DB_Yeison`.
 - Toda comunicación de lectura/consumo e integración transaccional se realiza a través de `apis/conexion_bd.py` leyendo variables de entorno (`DB_ENGINE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL_MODE`, `DB_CONNECT_TIMEOUT`).
+- La base compartida es **MySQL/MariaDB** (`sircd`). El acceso a sus tablas está en `apis/repositorio_sircd.py`; los estados de la BD se traducen así: `PENDIENTE` → Pendiente de pago, `CONFIRMADA`/`MODIFICADA` → Reservada, `COMPLETADA` → Finalizada, `CANCELADA` → Cancelada. El estado "En uso" (check-in) se controla en la app porque la BD no lo define.
 - **Principio de seguridad:** Cero credenciales quemadas en el código fuente; el archivo `.env` local permanece excluido del control de versiones mediante `.gitignore`.
 - En ausencia de driver o conectividad activa durante pruebas locales sin servidor, el adaptador expone diagnóstico controlado sin comprometer secretos.
 

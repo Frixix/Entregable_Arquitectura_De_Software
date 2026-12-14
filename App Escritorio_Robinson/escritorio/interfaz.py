@@ -15,6 +15,7 @@ Toda la lógica está en el controlador `AplicacionReservasEscritorio` (main_app
 from __future__ import annotations
 
 import os
+import unicodedata
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -30,38 +31,59 @@ if TYPE_CHECKING:
 
 
 # ----------------------------------------------------------------- paleta
-FONDO = "#F1F5F9"
+# Alineada con la app web del equipo (verde institucional #2c5f2d, acento #97bc62,
+# fondo #f4f6f8, error #c53030), conservando la identidad propia del escritorio:
+# menú lateral oscuro, tarjetas redondeadas e insignias de estado.
+FONDO = "#F4F6F8"
 TARJETA = "#FFFFFF"
-BORDE = "#E2E8F0"
-TEXTO = "#0F172A"
-TEXTO_SUAVE = "#64748B"
-PRIMARIO = "#0D9488"
-PRIMARIO_HOVER = "#0F766E"
-PRIMARIO_CLARO = "#CCFBF1"
-LATERAL = "#0F172A"
-LATERAL_HOVER = "#1E293B"
-LATERAL_TEXTO = "#CBD5E1"
-PELIGRO = "#DC2626"
-PELIGRO_HOVER = "#B91C1C"
-SECUNDARIO = "#E2E8F0"
-SECUNDARIO_HOVER = "#CBD5E1"
+BORDE = "#E1E7E2"
+TEXTO = "#1F2A23"
+TEXTO_SUAVE = "#5F6B64"
+PRIMARIO = "#2C5F2D"
+PRIMARIO_HOVER = "#1E421F"
+PRIMARIO_CLARO = "#E8F5E9"
+PRIMARIO_CLARO_HOVER = "#C8E6C9"
+ACENTO = "#97BC62"
+ACENTO_TEXTO = "#DCEBC8"
+ACENTO_TEXTO_CLARO = "#F1F8E9"
+LATERAL = "#16241A"
+LATERAL_HOVER = "#223527"
+LATERAL_BORDE = "#2F4A35"
+LATERAL_TEXTO = "#CFDBD1"
+LATERAL_TENUE = "#8FA394"
+PELIGRO = "#C53030"
+PELIGRO_HOVER = "#9B2C2C"
+SECUNDARIO = "#E8EDE9"
+SECUNDARIO_HOVER = "#D3DCD5"
+EXITO_TEXTO = "#2E7D32"
 
 ESTADOS = {
     # estado: (texto, color texto, color fondo)
-    "DISPONIBLE": ("Disponible", "#15803D", "#DCFCE7"),
+    "DISPONIBLE": ("Disponible", EXITO_TEXTO, PRIMARIO_CLARO),
+    "PENDIENTE": ("Pendiente de pago", "#C2410C", "#FFEDD5"),
     "RESERVADA": ("Reservada", "#B45309", "#FEF3C7"),
     "EN_USO": ("En uso", "#1D4ED8", "#DBEAFE"),
-    "MANTENIMIENTO": ("Mantenimiento", "#B91C1C", "#FEE2E2"),
+    "MANTENIMIENTO": ("Mantenimiento", PELIGRO, "#FDECEC"),
     "FINALIZADA": ("Finalizada", "#475569", "#E2E8F0"),
     "CANCELADA": ("Cancelada", "#94A3B8", "#F1F5F9"),
 }
 
 ICONOS_DISCIPLINA = {
-    "fútbol": ("⚽", "#DCFCE7"),
+    # palabra clave (sin tildes) dentro del deporte: (icono, fondo)
+    "futbol": ("⚽", PRIMARIO_CLARO),
     "baloncesto": ("🏀", "#FFEDD5"),
     "voleibol": ("🏐", "#E0F2FE"),
     "tenis": ("🎾", "#FEF9C3"),
 }
+
+
+def icono_de(disciplina: str) -> tuple[str, str]:
+    """Busca el icono por palabra clave: sirve para 'Fútbol', 'Futbol 5' o 'Microfutbol / Baloncesto'."""
+    texto = unicodedata.normalize("NFKD", disciplina.lower()).encode("ascii", "ignore").decode()
+    for clave, valor in ICONOS_DISCIPLINA.items():
+        if clave in texto:
+            return valor
+    return ("🏟", PRIMARIO_CLARO)
 
 
 def formato_cop(valor: int) -> str:
@@ -95,7 +117,7 @@ class InterfazReservas:
         self.f_dato = ctk.CTkFont("Segoe UI", 28, "bold")
         self.f_icono = ctk.CTkFont("Segoe UI Emoji", 26)
 
-        self.estado_bd = self.app.obtener_diagnostico_bd()
+        self.estado_bd = self.app.conectar_bd()
         self.pantalla: ctk.CTkFrame | None = None
         self.pagina_actual = "escenarios"
         self.botones_menu: dict[str, ctk.CTkButton] = {}
@@ -105,6 +127,7 @@ class InterfazReservas:
             "fecha": date.today().isoformat(),
             "franja": FranjaHoraria.DIURNA.value,
             "horas": 1.0,
+            "id_horario": None,
         }
         self.mostrar_login()
 
@@ -134,7 +157,7 @@ class InterfazReservas:
             "primario": (PRIMARIO, PRIMARIO_HOVER, "#FFFFFF"),
             "secundario": (SECUNDARIO, SECUNDARIO_HOVER, TEXTO),
             "peligro": (PELIGRO, PELIGRO_HOVER, "#FFFFFF"),
-            "suave": (PRIMARIO_CLARO, "#99F6E4", PRIMARIO_HOVER),
+            "suave": (PRIMARIO_CLARO, PRIMARIO_CLARO_HOVER, PRIMARIO_HOVER),
         }[estilo]
         opciones = dict(height=38, corner_radius=10, font=self.f_negrita)
         opciones.update(kwargs)
@@ -147,11 +170,11 @@ class InterfazReservas:
                             font=self.f_pequena_negrita, height=26, padx=10)
 
     def _etiqueta(self, padre, texto: str, suave: bool = False, fuente=None, **kwargs) -> ctk.CTkLabel:
-        return ctk.CTkLabel(padre, text=texto, text_color=TEXTO_SUAVE if suave else TEXTO,
-                            font=fuente or self.f_normal, **kwargs)
+        kwargs.setdefault("text_color", TEXTO_SUAVE if suave else TEXTO)
+        return ctk.CTkLabel(padre, text=texto, font=fuente or self.f_normal, **kwargs)
 
     def _icono_disciplina(self, padre, disciplina: str, tamano: int = 56) -> ctk.CTkLabel:
-        icono, fondo = ICONOS_DISCIPLINA.get(disciplina.lower(), ("🏟", PRIMARIO_CLARO))
+        icono, fondo = icono_de(disciplina)
         return ctk.CTkLabel(padre, text=icono, font=self.f_icono, fg_color=fondo, corner_radius=14,
                             width=tamano, height=tamano)
 
@@ -280,24 +303,24 @@ class InterfazReservas:
         pantalla.grid_rowconfigure(0, weight=1)
 
         # Panel de marca
-        marca = ctk.CTkFrame(pantalla, fg_color=PRIMARIO_HOVER, corner_radius=0)
+        marca = ctk.CTkFrame(pantalla, fg_color=PRIMARIO, corner_radius=0)
         marca.grid(row=0, column=0, sticky="nsew")
         interior = ctk.CTkFrame(marca, fg_color="transparent")
         interior.place(relx=0.5, rely=0.5, anchor="center")
-        ctk.CTkLabel(interior, text="⚽", font=ctk.CTkFont("Segoe UI Emoji", 46), fg_color="#14B8A6",
+        ctk.CTkLabel(interior, text="⚽", font=ctk.CTkFont("Segoe UI Emoji", 46), fg_color=ACENTO,
                      corner_radius=24, width=96, height=96).pack(anchor="w")
         ctk.CTkLabel(interior, text="Reserva de\nCanchas", font=ctk.CTkFont("Segoe UI", 38, "bold"),
                      text_color="#FFFFFF", justify="left").pack(anchor="w", pady=(24, 6))
         ctk.CTkLabel(interior, text="Sistema de escenarios deportivos · CUN", font=self.f_normal,
-                     text_color="#99F6E4").pack(anchor="w")
+                     text_color=ACENTO_TEXTO).pack(anchor="w")
         for texto in ("Consulta la disponibilidad en tiempo real",
                       "Agenda tu cancha en segundos",
                       "Tarifas preferenciales para la comunidad"):
             fila = ctk.CTkFrame(interior, fg_color="transparent")
             fila.pack(anchor="w", pady=(18 if texto.startswith("Consulta") else 8, 0))
-            ctk.CTkLabel(fila, text="✓", width=26, height=26, corner_radius=13, fg_color="#14B8A6",
+            ctk.CTkLabel(fila, text="✓", width=26, height=26, corner_radius=13, fg_color=ACENTO,
                          text_color="#FFFFFF", font=self.f_negrita).pack(side="left")
-            ctk.CTkLabel(fila, text=texto, text_color="#F0FDFA", font=self.f_normal).pack(side="left", padx=12)
+            ctk.CTkLabel(fila, text=texto, text_color=ACENTO_TEXTO_CLARO, font=self.f_normal).pack(side="left", padx=12)
 
         # Formulario
         lado = ctk.CTkFrame(pantalla, fg_color=FONDO, corner_radius=0)
@@ -308,6 +331,9 @@ class InterfazReservas:
         cuerpo.pack(padx=40, pady=36)
 
         self._etiqueta(cuerpo, "Bienvenido 👋", fuente=self.f_titulo).pack(anchor="w")
+        if self.app.modo_bd:
+            self._formulario_login_bd(cuerpo)
+            return
         self._etiqueta(cuerpo, "Ingresa tus datos para continuar", suave=True).pack(anchor="w", pady=(2, 20))
 
         tipo_var = ctk.StringVar(value="Institucional")
@@ -367,6 +393,41 @@ class InterfazReservas:
         self.root.bind("<Return>", entrar)
         self.root.after(100, lambda: entrada_id.winfo_exists() and entrada_id.focus_set())
 
+    def _formulario_login_bd(self, cuerpo) -> None:
+        """Ingreso con la misma cuenta de la app web (tabla `usuarios` de sircd)."""
+        self._etiqueta(cuerpo, "Usa la misma cuenta de la app web", suave=True).pack(anchor="w", pady=(2, 20))
+
+        self._etiqueta(cuerpo, "Correo o código de usuario", fuente=self.f_pequena_negrita).pack(anchor="w", pady=(0, 4))
+        entrada_id = ctk.CTkEntry(cuerpo, height=42, corner_radius=10, border_color=BORDE, font=self.f_normal,
+                                  placeholder_text="ej. nombre@correo.com o USR-202601", width=340)
+        entrada_id.pack(fill="x", pady=(0, 14))
+
+        self._etiqueta(cuerpo, "Contraseña", fuente=self.f_pequena_negrita).pack(anchor="w", pady=(0, 4))
+        entrada_clave = ctk.CTkEntry(cuerpo, height=42, corner_radius=10, border_color=BORDE, font=self.f_normal,
+                                     placeholder_text="Tu contraseña", show="•")
+        entrada_clave.pack(fill="x", pady=(0, 20))
+
+        self._boton(cuerpo, "Ingresar  →", lambda: entrar(), height=46).pack(fill="x")
+        error = ctk.CTkLabel(cuerpo, text="", text_color=PELIGRO, font=self.f_pequena, wraplength=340,
+                             justify="left")
+        error.pack(anchor="w", pady=(10, 0))
+        self._etiqueta(cuerpo, "●  Conectado a la base de datos compartida", fuente=self.f_pequena,
+                       text_color=EXITO_TEXTO).pack(anchor="w", pady=(6, 0))
+        self._etiqueta(cuerpo, "¿No tienes cuenta? Regístrate en la app web.", suave=True,
+                       fuente=self.f_pequena).pack(anchor="w")
+
+        def entrar(_e=None) -> None:
+            try:
+                self.app.iniciar_sesion_bd(entrada_id.get(), entrada_clave.get())
+            except (ValueError, PermissionError, RuntimeError) as exc:
+                error.configure(text=str(exc))
+                return
+            self.root.unbind("<Return>")
+            self.mostrar_principal()
+
+        self.root.bind("<Return>", entrar)
+        self.root.after(100, lambda: entrada_id.winfo_exists() and entrada_id.focus_set())
+
     def cerrar_sesion(self) -> None:
         self.app.cerrar_sesion()
         self.pagina_actual = "escenarios"
@@ -391,9 +452,9 @@ class InterfazReservas:
         textos.pack(side="left", padx=12)
         ctk.CTkLabel(textos, text="CanchasCUN", font=ctk.CTkFont("Segoe UI", 16, "bold"),
                      text_color="#FFFFFF").pack(anchor="w")
-        ctk.CTkLabel(textos, text="Reservas deportivas", font=self.f_pequena, text_color="#94A3B8").pack(anchor="w")
+        ctk.CTkLabel(textos, text="Reservas deportivas", font=self.f_pequena, text_color=LATERAL_TENUE).pack(anchor="w")
 
-        ctk.CTkLabel(lateral, text="MENÚ", font=self.f_pequena_negrita, text_color="#64748B").pack(
+        ctk.CTkLabel(lateral, text="MENÚ", font=self.f_pequena_negrita, text_color=LATERAL_TENUE).pack(
             anchor="w", padx=24, pady=(0, 6))
         opciones = [
             ("escenarios", "🏟   Escenarios"),
@@ -420,12 +481,12 @@ class InterfazReservas:
                      fg_color=PRIMARIO, text_color="#FFFFFF", font=self.f_negrita).pack(side="left")
         datos = ctk.CTkFrame(fila, fg_color="transparent")
         datos.pack(side="left", padx=10, fill="x", expand=True)
-        nombre = sesion.nombre if len(sesion.nombre) <= 18 else sesion.nombre[:17] + "…"
+        nombre = sesion.nombre if len(sesion.nombre) <= 15 else sesion.nombre[:14].rstrip() + "…"
         ctk.CTkLabel(datos, text=nombre, text_color="#FFFFFF", font=self.f_negrita).pack(anchor="w")
         rol = "Administrador" if sesion.es_admin else sesion.tipo_usuario.value.title()
-        ctk.CTkLabel(datos, text=rol, text_color="#94A3B8", font=self.f_pequena).pack(anchor="w")
+        ctk.CTkLabel(datos, text=rol, text_color=LATERAL_TENUE, font=self.f_pequena).pack(anchor="w")
         ctk.CTkButton(usuario, text="Cerrar sesión", height=32, corner_radius=8, font=self.f_pequena_negrita,
-                      fg_color="transparent", border_width=1, border_color="#334155", hover_color="#334155",
+                      fg_color="transparent", border_width=1, border_color=LATERAL_BORDE, hover_color=LATERAL_BORDE,
                       text_color=LATERAL_TEXTO, command=self.cerrar_sesion).pack(fill="x", padx=12, pady=(0, 12))
 
         # Contenido
@@ -444,8 +505,8 @@ class InterfazReservas:
         ok, mensaje = self.estado_bd
         ctk.CTkLabel(
             cabecera,
-            text=("●  Base de datos conectada" if ok else "●  Modo local (sin base de datos)"),
-            text_color="#15803D" if ok else "#B45309", fg_color="#DCFCE7" if ok else "#FEF3C7",
+            text=("●  Conectado a la base de datos (sircd)" if ok else "●  Modo local (sin base de datos)"),
+            text_color=EXITO_TEXTO if ok else "#B45309", fg_color=PRIMARIO_CLARO if ok else "#FEF3C7",
             corner_radius=14, height=30, padx=12, font=self.f_pequena_negrita,
         ).pack(side="right")
 
@@ -460,6 +521,10 @@ class InterfazReservas:
         if clave not in self.botones_menu:
             clave = "escenarios"
         self.pagina_actual = clave
+        try:
+            self.app.refrescar()
+        except RuntimeError as exc:
+            self.notificar(str(exc), error=True)
         for c, boton in self.botones_menu.items():
             activo = c == clave
             boton.configure(fg_color=PRIMARIO if activo else "transparent",
@@ -529,8 +594,8 @@ class InterfazReservas:
             linea = ctk.CTkFrame(info, fg_color="transparent")
             linea.pack(anchor="w", fill="x", pady=(4, 0))
             self._insignia(linea, esc.estado.value).pack(side="left")
-            self._etiqueta(linea, f"{esc.disciplina} · {esc.capacidad} personas", suave=True,
-                           fuente=self.f_pequena).pack(side="left", padx=10)
+            detalle = esc.disciplina + (f" · {esc.capacidad} personas" if esc.capacidad else "")
+            self._etiqueta(linea, detalle, suave=True, fuente=self.f_pequena).pack(side="left", padx=10)
 
             regla = self.app.tarifas.catalogo().get(esc.codigo)
             if regla is not None:
@@ -544,8 +609,11 @@ class InterfazReservas:
                     texto = "Gratis" if valor == 0 else f"{formato_cop(valor)} / h"
                     self._etiqueta(celda, texto, fuente=self.f_negrita).pack(anchor="w")
 
-            if esc.motivo_estado:
-                self._etiqueta(cuerpo, f"ℹ  {esc.motivo_estado}", suave=True, fuente=self.f_pequena,
+            nota = esc.motivo_estado
+            if not nota and self.app.modo_bd:
+                nota = (self.app._canchas_bd.get(esc.codigo, {}).get("restricciones") or "").strip()
+            if nota:
+                self._etiqueta(cuerpo, f"ℹ  {nota}", suave=True, fuente=self.f_pequena,
                                wraplength=380, justify="left").pack(anchor="w", pady=(10, 0))
 
             acciones = ctk.CTkFrame(cuerpo, fg_color="transparent")
@@ -582,7 +650,9 @@ class InterfazReservas:
 
     # ========================================================= nueva reserva
     def _pagina_reservar(self) -> None:
-        self._encabezar("Nueva reserva", "Elige la cancha, el día y la duración")
+        modo_bd = self.app.modo_bd
+        self._encabezar("Nueva reserva", "Elige la cancha, el día y el horario" if modo_bd
+                        else "Elige la cancha, el día y la duración")
         escenarios = [e for e in self.app.supervisor.listar_escenarios()]
         nombres = {e.codigo: e.nombre for e in escenarios}
         if self.form["escenario"] not in nombres:
@@ -608,13 +678,14 @@ class InterfazReservas:
         canchas.grid_columnconfigure((0, 1), weight=1, uniform="k")
         self._botones_cancha: dict[str, ctk.CTkButton] = {}
         for i, esc in enumerate(escenarios):
-            icono = ICONOS_DISCIPLINA.get(esc.disciplina.lower(), ("🏟", ""))[0]
+            icono = icono_de(esc.disciplina)[0]
             boton = ctk.CTkButton(canchas, text=f"{icono}  {esc.nombre}", anchor="w", height=48, corner_radius=12,
                                   font=self.f_negrita, border_width=2,
                                   command=lambda c=esc.codigo: seleccionar_cancha(c))
             boton.grid(row=i // 2, column=i % 2, sticky="ew", padx=4, pady=4)
             if esc.estado.value == "MANTENIMIENTO":
-                boton.configure(state="disabled", text=f"🔧  {esc.disciplina} · en mantenimiento", text_color_disabled=TEXTO_SUAVE)
+                boton.configure(state="disabled", text=f"🔧  {esc.nombre}\nen mantenimiento",
+                                text_color_disabled=TEXTO_SUAVE)
             self._botones_cancha[esc.codigo] = boton
 
         seccion("2.  Fecha")
@@ -632,25 +703,35 @@ class InterfazReservas:
             chip.pack(side="left", padx=(10, 0))
             self._chips_fecha[dia.isoformat()] = chip
 
-        seccion("3.  Franja horaria")
-        self._segmentos(
-            cuerpo, ["☀  Diurna", "🌙  Nocturna"],
-            "☀  Diurna" if self.form["franja"] == "DIURNA" else "🌙  Nocturna",
-            lambda v: (self.form.update(franja="DIURNA" if "Diurna" in v else "NOCTURNA"), actualizar()),
-        ).pack(fill="x")
-        self._etiqueta(cuerpo, "La franja nocturna tiene recargo para tarifas pagas.", suave=True,
-                       fuente=self.f_pequena).pack(anchor="w", pady=(4, 0))
+        lbl_horas = None
+        marco_horarios = None
+        if modo_bd:
+            seccion("3.  Horario")
+            marco_horarios = ctk.CTkFrame(cuerpo, fg_color="transparent")
+            marco_horarios.pack(fill="x")
+            for col in range(3):
+                marco_horarios.grid_columnconfigure(col, weight=1, uniform="h")
+            self._etiqueta(cuerpo, "Horarios definidos por la administración para cada cancha.", suave=True,
+                           fuente=self.f_pequena).pack(anchor="w", pady=(6, 0))
+        else:
+            seccion("3.  Franja horaria")
+            self._segmentos(
+                cuerpo, ["☀  Diurna", "🌙  Nocturna"],
+                "☀  Diurna" if self.form["franja"] == "DIURNA" else "🌙  Nocturna",
+                lambda v: (self.form.update(franja="DIURNA" if "Diurna" in v else "NOCTURNA"), actualizar()),
+            ).pack(fill="x")
+            self._etiqueta(cuerpo, "La franja nocturna tiene recargo para tarifas pagas.", suave=True,
+                           fuente=self.f_pequena).pack(anchor="w", pady=(4, 0))
 
-        seccion("4.  Duración")
-        fila_horas = ctk.CTkFrame(cuerpo, fg_color="transparent")
-        fila_horas.pack(anchor="w")
-        menos = self._boton(fila_horas, "−", lambda: cambiar_horas(-0.5), "secundario", width=42, height=42,
-                            font=ctk.CTkFont("Segoe UI", 18, "bold"))
-        menos.pack(side="left")
-        lbl_horas = ctk.CTkLabel(fila_horas, text="", width=110, font=self.f_subtitulo, text_color=TEXTO)
-        lbl_horas.pack(side="left")
-        self._boton(fila_horas, "+", lambda: cambiar_horas(0.5), "secundario", width=42, height=42,
-                    font=ctk.CTkFont("Segoe UI", 18, "bold")).pack(side="left")
+            seccion("4.  Duración")
+            fila_horas = ctk.CTkFrame(cuerpo, fg_color="transparent")
+            fila_horas.pack(anchor="w")
+            self._boton(fila_horas, "−", lambda: cambiar_horas(-0.5), "secundario", width=42, height=42,
+                        font=ctk.CTkFont("Segoe UI", 18, "bold")).pack(side="left")
+            lbl_horas = ctk.CTkLabel(fila_horas, text="", width=110, font=self.f_subtitulo, text_color=TEXTO)
+            lbl_horas.pack(side="left")
+            self._boton(fila_horas, "+", lambda: cambiar_horas(0.5), "secundario", width=42, height=42,
+                        font=ctk.CTkFont("Segoe UI", 18, "bold")).pack(side="left")
 
         # --- resumen
         resumen = self._tarjeta(cuadricula)
@@ -659,9 +740,14 @@ class InterfazReservas:
         rcuerpo.pack(fill="both", expand=True, padx=24, pady=24)
         self._etiqueta(rcuerpo, "Resumen", fuente=self.f_subtitulo).pack(anchor="w", pady=(0, 14))
 
+        if modo_bd:
+            filas = (("cancha", "Cancha"), ("fecha", "Fecha"), ("horario", "Horario"), ("horas", "Duración"),
+                     ("tarifa", "Valor base"), ("descuento", "Descuento"), ("usuario", "Tipo de usuario"))
+        else:
+            filas = (("cancha", "Cancha"), ("fecha", "Fecha"), ("franja", "Franja"),
+                     ("horas", "Duración"), ("tarifa", "Tarifa por hora"), ("usuario", "Tipo de usuario"))
         filas_resumen: dict[str, ctk.CTkLabel] = {}
-        for clave, titulo in (("cancha", "Cancha"), ("fecha", "Fecha"), ("franja", "Franja"),
-                              ("horas", "Duración"), ("tarifa", "Tarifa por hora"), ("usuario", "Tipo de usuario")):
+        for clave, titulo in filas:
             fila = ctk.CTkFrame(rcuerpo, fg_color="transparent")
             fila.pack(fill="x", pady=5)
             self._etiqueta(fila, titulo, suave=True).pack(side="left")
@@ -681,6 +767,8 @@ class InterfazReservas:
         self._boton(rcuerpo, "Confirmar reserva", lambda: confirmar(), height=48).pack(fill="x", side="bottom")
 
         # --- comportamiento
+        estado_ui = {"clave_horarios": None, "horarios": []}
+
         def pintar_seleccion() -> None:
             for codigo, boton in self._botones_cancha.items():
                 activo = codigo == self.form["escenario"]
@@ -694,25 +782,85 @@ class InterfazReservas:
                                hover_color=PRIMARIO_HOVER if activo else SECUNDARIO_HOVER,
                                text_color="#FFFFFF" if activo else TEXTO)
 
+        def pintar_horarios() -> None:
+            """Vuelve a consultar los horarios solo si cambió la cancha o la fecha."""
+            codigo, fecha = self.form["escenario"], self.form["fecha"]
+            clave = (codigo, fecha)
+            if clave != estado_ui["clave_horarios"]:
+                estado_ui["clave_horarios"] = clave
+                try:
+                    date.fromisoformat(fecha)
+                    estado_ui["horarios"] = self.app.horarios_de_cancha(codigo or "", fecha)
+                except ValueError:
+                    estado_ui["horarios"] = []
+                except RuntimeError as exc:
+                    estado_ui["horarios"] = []
+                    lbl_aviso.configure(text=str(exc))
+                libres = [h["id_horario"] for h in estado_ui["horarios"] if not h["ocupado"]]
+                if self.form["id_horario"] not in libres:
+                    self.form["id_horario"] = libres[0] if libres else None
+
+            for hijo in marco_horarios.winfo_children():
+                hijo.destroy()
+            if not estado_ui["horarios"]:
+                self._etiqueta(marco_horarios, "Esta cancha no tiene horarios para esa fecha.", suave=True,
+                               fuente=self.f_pequena).grid(row=0, column=0, columnspan=3, sticky="w")
+                return
+            for i, h in enumerate(estado_ui["horarios"]):
+                activo = h["id_horario"] == self.form["id_horario"]
+                boton = ctk.CTkButton(
+                    marco_horarios, text=h["texto"], height=48, corner_radius=10, font=self.f_negrita, border_width=2,
+                    fg_color=PRIMARIO_CLARO if activo else TARJETA, border_color=PRIMARIO if activo else BORDE,
+                    text_color=PRIMARIO_HOVER if activo else TEXTO, hover_color=PRIMARIO_CLARO,
+                    command=lambda v=h["id_horario"]: (self.form.update(id_horario=v), actualizar()),
+                )
+                if h["ocupado"]:
+                    boton.configure(state="disabled", text=f"{h['texto']}\nocupado", fg_color=FONDO,
+                                    text_color_disabled=TEXTO_SUAVE)
+                boton.grid(row=i // 3, column=i % 3, sticky="ew", padx=4, pady=4)
+
         def actualizar(*_args) -> None:
             self.form["fecha"] = entrada_fecha.get().strip()
             pintar_seleccion()
             sesion = self.app.sesion
             codigo = self.form["escenario"]
+            filas_resumen["cancha"].configure(text=nombres.get(codigo, "—"))
+            filas_resumen["fecha"].configure(text=self.form["fecha"] or "—")
+            filas_resumen["usuario"].configure(text=sesion.tipo_usuario.value.title() if sesion else "—")
+            lbl_aviso.configure(text="")
+
+            if modo_bd:
+                pintar_horarios()
+                horario = next((h for h in estado_ui["horarios"] if h["id_horario"] == self.form["id_horario"]), None)
+                filas_resumen["horario"].configure(text=horario["texto"] if horario else "—")
+                filas_resumen["horas"].configure(text=f"{horario['horas']:g} h" if horario else "—")
+                if horario is None:
+                    for clave in ("tarifa", "descuento"):
+                        filas_resumen[clave].configure(text="—")
+                    lbl_total.configure(text="—")
+                    return
+                try:
+                    cot = self.app.cotizar_horario(codigo or "", horario["id_horario"])
+                except (ValueError, KeyError, RuntimeError) as exc:
+                    lbl_total.configure(text="—")
+                    lbl_aviso.configure(text=str(exc.args[0] if exc.args else exc))
+                    return
+                filas_resumen["tarifa"].configure(text=formato_cop(cot.tarifa_base))
+                filas_resumen["descuento"].configure(
+                    text=f"− {formato_cop(cot.valor_descuento)}" if cot.valor_descuento else "Sin descuento")
+                lbl_total.configure(text="Gratis" if cot.monto_final == 0 else formato_cop(cot.monto_final))
+                return
+
             franja = FranjaHoraria(self.form["franja"])
             horas = self.form["horas"]
             lbl_horas.configure(text=f"{horas:g} hora" + ("" if horas == 1 else "s"))
-            filas_resumen["cancha"].configure(text=nombres.get(codigo, "—"))
-            filas_resumen["fecha"].configure(text=self.form["fecha"] or "—")
             filas_resumen["franja"].configure(text=franja.value.title())
             filas_resumen["horas"].configure(text=f"{horas:g} h")
-            filas_resumen["usuario"].configure(text=sesion.tipo_usuario.value.title() if sesion else "—")
             try:
                 total = self.app.cotizar(codigo or "", horas, franja)
                 por_hora = round(total / horas) if horas else 0
                 filas_resumen["tarifa"].configure(text="Gratis" if por_hora == 0 else formato_cop(por_hora))
                 lbl_total.configure(text="Gratis" if total == 0 else formato_cop(total))
-                lbl_aviso.configure(text="")
             except (ValueError, KeyError) as exc:
                 lbl_total.configure(text="—")
                 lbl_aviso.configure(text=str(exc.args[0] if exc.args else exc))
@@ -733,10 +881,15 @@ class InterfazReservas:
         def confirmar() -> None:
             actualizar()
             try:
-                reserva = self.app.crear_reserva(self.form["escenario"] or "", self.form["horas"],
-                                                 FranjaHoraria(self.form["franja"]), self.form["fecha"])
+                if modo_bd:
+                    reserva = self.app.crear_reserva_bd(self.form["escenario"] or "", self.form["id_horario"],
+                                                        self.form["fecha"])
+                else:
+                    reserva = self.app.crear_reserva(self.form["escenario"] or "", self.form["horas"],
+                                                     FranjaHoraria(self.form["franja"]), self.form["fecha"])
             except (ValueError, KeyError, RuntimeError, PermissionError) as exc:
                 lbl_aviso.configure(text=str(exc.args[0] if exc.args else exc))
+                estado_ui["clave_horarios"] = None  # fuerza releer horarios ocupados
                 return
             self._mostrar_comprobante(reserva, nombres.get(reserva.escenario, reserva.escenario))
 
@@ -747,16 +900,20 @@ class InterfazReservas:
         ventana = self._dialogo("Reserva confirmada", 420, 470)
         cuerpo = ctk.CTkFrame(ventana, fg_color="transparent")
         cuerpo.pack(fill="both", expand=True, padx=30, pady=26)
-        ctk.CTkLabel(cuerpo, text="✓", width=64, height=64, corner_radius=32, fg_color="#DCFCE7",
-                     text_color="#15803D", font=ctk.CTkFont("Segoe UI", 30, "bold")).pack()
-        self._etiqueta(cuerpo, "¡Reserva confirmada!", fuente=self.f_subtitulo).pack(pady=(12, 2))
-        self._etiqueta(cuerpo, "Presenta este código al llegar a la cancha", suave=True).pack()
+        ctk.CTkLabel(cuerpo, text="✓", width=64, height=64, corner_radius=32, fg_color=PRIMARIO_CLARO,
+                     text_color=EXITO_TEXTO, font=ctk.CTkFont("Segoe UI", 30, "bold")).pack()
+        pendiente = reserva.estado == "PENDIENTE"
+        self._etiqueta(cuerpo, "¡Reserva registrada!" if pendiente else "¡Reserva confirmada!",
+                       fuente=self.f_subtitulo).pack(pady=(12, 2))
+        self._etiqueta(cuerpo, "Pendiente de pago: págala en la app web o en caja" if pendiente
+                       else "Presenta este código al llegar a la cancha", suave=True).pack()
         ctk.CTkLabel(cuerpo, text=reserva.codigo_reserva, font=ctk.CTkFont("Consolas", 24, "bold"),
                      text_color=PRIMARIO_HOVER, fg_color=PRIMARIO_CLARO, corner_radius=10, height=48,
                      padx=20).pack(pady=16)
         detalle = ctk.CTkFrame(cuerpo, fg_color=FONDO, corner_radius=12)
         detalle.pack(fill="x")
-        for titulo, valor in (("Cancha", nombre_cancha), ("Fecha", f"{reserva.fecha} · {reserva.franja.title()}"),
+        cuando = f"{reserva.fecha} · {reserva.horario}" if reserva.horario else f"{reserva.fecha} · {reserva.franja.title()}"
+        for titulo, valor in (("Cancha", nombre_cancha), ("Fecha", cuando),
                               ("Duración", f"{reserva.horas_reservadas:g} h"),
                               ("Valor", "Gratis" if reserva.valor_cop == 0 else f"{formato_cop(reserva.valor_cop)} COP")):
             fila = ctk.CTkFrame(detalle, fg_color="transparent")
@@ -783,7 +940,7 @@ class InterfazReservas:
         todas = list(reversed(self.app.listar_reservas_visibles()))
         filtros = {
             "Todas": lambda r: True,
-            "Activas": lambda r: r.estado in ("RESERVADA", "EN_USO"),
+            "Activas": lambda r: r.estado in ("PENDIENTE", "RESERVADA", "EN_USO"),
             "Finalizadas": lambda r: r.estado == "FINALIZADA",
             "Canceladas": lambda r: r.estado == "CANCELADA",
         }
@@ -826,7 +983,8 @@ class InterfazReservas:
             ctk.CTkLabel(titulo, text=r.codigo_reserva, font=ctk.CTkFont("Consolas", 11, "bold"),
                          text_color=TEXTO_SUAVE, fg_color=FONDO, corner_radius=6, padx=6).pack(side="left", padx=8)
             franja = "☀ Diurna" if r.franja == "DIURNA" else "🌙 Nocturna"
-            detalle = f"📅 {r.fecha}   ·   {franja}   ·   ⏱ {r.horas_reservadas:g} h"
+            cuando = f"🕒 {r.horario}" if r.horario else franja
+            detalle = f"📅 {r.fecha}   ·   {cuando}   ·   ⏱ {r.horas_reservadas:g} h"
             if r.estado == "FINALIZADA":
                 detalle += f" (usó {r.horas_consumidas:g} h)"
             self._etiqueta(info, detalle, suave=True, fuente=self.f_pequena).pack(anchor="w", pady=(2, 0))
@@ -842,7 +1000,10 @@ class InterfazReservas:
             if es_admin and r.estado == "RESERVADA":
                 self._boton(acciones, "Check-in", lambda c=r.codigo_reserva: self._checkin(c),
                             width=100, height=34).pack(side="right", padx=(8, 0))
-            if r.estado == "RESERVADA":
+            if es_admin and r.estado == "PENDIENTE":
+                self._boton(acciones, "Registrar pago", lambda c=r.codigo_reserva: self._registrar_pago(c),
+                            width=130, height=34).pack(side="right", padx=(8, 0))
+            if r.estado in ("PENDIENTE", "RESERVADA"):
                 self._boton(acciones, "Cancelar", lambda c=r.codigo_reserva: self._cancelar(c), "secundario",
                             width=100, height=34).pack(side="right", padx=(8, 0))
 
@@ -857,6 +1018,17 @@ class InterfazReservas:
                                            "La cancha quedará libre para otras personas.",
                        "Sí, cancelar", lambda: self._accion(lambda: self.app.cancelar_reserva(codigo),
                                                             f"Reserva {codigo} cancelada."), peligro=True)
+
+    def _registrar_pago(self, codigo: str) -> None:
+        def guardar(valores: dict[str, str]) -> bool:
+            comprobante = self.app.confirmar_pago(codigo, valores["metodo"])
+            self.mostrar_pagina(self.pagina_actual)
+            self.notificar(f"Pago registrado. Comprobante {comprobante}.")
+            return True
+
+        self.pedir_datos("Registrar pago", f"Pago presencial en caja de la reserva {codigo}. "
+                                           "Queda guardado en pagos y comprobantes.",
+                         [("metodo", "Método de pago", "Efectivo")], "Registrar", guardar)
 
     def _checkin(self, codigo: str) -> None:
         self._accion(lambda: self.app.registrar_checkin(codigo),
@@ -882,6 +1054,9 @@ class InterfazReservas:
 
     # =============================================================== tarifas
     def _pagina_tarifas(self) -> None:
+        if self.app.modo_bd:
+            self._pagina_tarifas_bd()
+            return
         self._encabezar("Tarifas", "Valor por hora según el tipo de usuario y la franja")
         tarjeta = self._tarjeta(self.area)
         tarjeta.pack(fill="x", padx=20, pady=4)
@@ -931,6 +1106,55 @@ class InterfazReservas:
                                   "El recargo nocturno se expresa en porcentaje.",
                        suave=True, fuente=self.f_pequena).pack(anchor="w", padx=24, pady=8)
 
+    def _pagina_tarifas_bd(self) -> None:
+        """Tarifas leídas de `canchas.tarifa`; lo institucional aplica `descuentos_usuarios` vigentes."""
+        self._encabezar("Tarifas", "Valor por hora de cada cancha en la base de datos compartida")
+        tarjeta = self._tarjeta(self.area)
+        tarjeta.pack(fill="x", padx=20, pady=4)
+        tabla = ctk.CTkFrame(tarjeta, fg_color="transparent")
+        tabla.pack(fill="x", padx=22, pady=18)
+        for i, peso in enumerate((4, 3, 3, 2)):
+            tabla.grid_columnconfigure(i, weight=peso, uniform="t")
+
+        for i, titulo in enumerate(("Escenario", "Tarifa / h", "Con descuento usuario", "")):
+            self._etiqueta(tabla, titulo.upper(), suave=True, fuente=self.f_pequena_negrita).grid(
+                row=0, column=i, sticky="w", padx=6, pady=(0, 8))
+
+        for fila_i, (codigo, regla) in enumerate(self.app.tarifas.catalogo().items(), start=1):
+            esc = self._escenario(codigo)
+            ctk.CTkFrame(tabla, height=1, fg_color=BORDE).grid(row=fila_i * 2 - 1, column=0, columnspan=4,
+                                                               sticky="ew")
+            r = fila_i * 2
+            celda = ctk.CTkFrame(tabla, fg_color="transparent")
+            celda.grid(row=r, column=0, sticky="w", padx=6, pady=12)
+            self._icono_disciplina(celda, esc.disciplina if esc else "", 40).pack(side="left")
+            self._etiqueta(celda, regla.escenario, fuente=self.f_negrita).pack(side="left", padx=10)
+
+            entrada = ctk.CTkEntry(tabla, height=36, corner_radius=8, border_color=BORDE, font=self.f_normal,
+                                   width=120)
+            entrada.insert(0, str(regla.tarifa_externo_hora))
+            entrada.grid(row=r, column=1, sticky="w", padx=6)
+            institucional = regla.tarifa_institucional_hora
+            self._etiqueta(tabla, "Gratis" if institucional == 0 else formato_cop(institucional),
+                           fuente=self.f_negrita).grid(row=r, column=2, sticky="w", padx=6)
+
+            def guardar(c=codigo, e=entrada) -> None:
+                def accion():
+                    try:
+                        valor = int(e.get())
+                    except ValueError as exc:
+                        raise ValueError("Escribe un valor numérico (sin puntos ni $).") from exc
+                    self.app.actualizar_tarifa(c, 0, valor, 0.0)
+
+                self._accion(accion, "Tarifa actualizada en la base de datos.")
+
+            self._boton(tabla, "Guardar", guardar, "suave", width=90, height=34).grid(row=r, column=3, sticky="e",
+                                                                                      padx=6)
+
+        self._etiqueta(self.area, "Valores en pesos colombianos (COP). El valor con descuento sale de los "
+                                  "descuentos vigentes registrados en la base de datos.",
+                       suave=True, fuente=self.f_pequena).pack(anchor="w", padx=24, pady=8)
+
     # ============================================================== reportes
     def _pagina_reportes(self) -> None:
         self._encabezar("Reportes", "Ocupación, consumo y recaudo (sin reservas canceladas)")
@@ -940,7 +1164,7 @@ class InterfazReservas:
         datos = self._cuadricula(self.area, 4)
         datos.pack(fill="x", padx=14, pady=(4, 6))
         for i, (titulo, valor, color, fondo) in enumerate((
-            ("Reservas", str(resumen.total_reservas), "#0D9488", "#CCFBF1"),
+            ("Reservas", str(resumen.total_reservas), PRIMARIO, PRIMARIO_CLARO),
             ("Horas reservadas", f"{resumen.horas_reservadas:g} h", "#2563EB", "#DBEAFE"),
             ("Horas consumidas", f"{resumen.horas_consumidas:g} h", "#7C3AED", "#EDE9FE"),
             ("Recaudo estimado", formato_cop(resumen.recaudo_estimado_cop), "#D97706", "#FEF3C7"),
@@ -971,10 +1195,10 @@ class InterfazReservas:
                     barra.configure(progress_color=FONDO)
 
         barras(0, "Reservas por tipo de usuario", [
-            ("Institucional", resumen.reservas_institucionales, "#0D9488"),
+            ("Institucional", resumen.reservas_institucionales, PRIMARIO),
             ("Externo", resumen.reservas_externas, "#F59E0B"),
         ], "")
-        colores = ["#0D9488", "#F59E0B", "#3B82F6", "#8B5CF6", "#EC4899"]
+        colores = [PRIMARIO, ACENTO, "#F59E0B", "#3B82F6", "#8B5CF6"]
         barras(1, "Horas reservadas por cancha", [
             (e.nombre, sum(r.horas_reservadas for r in reservas if r.escenario == e.codigo), colores[i % len(colores)])
             for i, e in enumerate(self.app.supervisor.listar_escenarios())
