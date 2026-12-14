@@ -15,6 +15,12 @@ try {
         Write-Host "Aviso: no se encontró '.env'. Usando configuración por defecto (.env.example como plantilla)." -ForegroundColor Yellow
     }
 
+    python -c "import customtkinter" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Instalando dependencias de la interfaz (requirements.txt)..." -ForegroundColor Cyan
+        python -m pip install -r requirements.txt
+    }
+
     if ($args -contains "--check") {
         python escritorio/main_app.py --check
     } else {
