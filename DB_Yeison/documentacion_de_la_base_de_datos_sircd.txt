@@ -1,0 +1,162 @@
+================================================================================
+SISTEMA INTEGRADO DE RESERVA DE CANCHAS DEPORTIVAS (SIRCD)
+Documentación Técnica y Operativa de la Base de Datos (sircd)
+================================================================================
+
+1. DESCRIPCIÓN GENERAL Y ARQUITECTURA
+--------------------------------------------------------------------------------
+La base de datos `sircd` es el núcleo de persistencia centralizado del Sistema 
+Integrado de Reserva de Canchas Deportivas. Está diseñada para servir como única 
+fuente de verdad (Single Source of Truth) para tres clientes operativos:
+  - Sitio Web
+  - Aplicación de Escritorio (.exe / .jar)
+  - Aplicación Móvil (.apk)
+
+Especificaciones técnicas del motor:
+  - SGBD: MariaDB 10.4.32 / MySQL (Entorno local XAMPP)
+  - Motor de almacenamiento: InnoDB en todas las tablas (garantiza propiedades 
+    ACID, integridad referencial mediante llaves foráneas y bloqueos a nivel 
+    de fila para control de concurrencia).
+  - Codificación y colación: utf8mb4 (utf8mb4_unicode_ci / utf8mb4_general_ci) 
+    para soporte completo de caracteres especiales y tildes.
+  - Diseño: Normalizado hasta Tercera Forma Normal (3FN).
+
+
+2. ESTRUCTURA DE TABLAS Y MODELO RELACIONAL
+--------------------------------------------------------------------------------
+La base de datos está compuesta por 8 tablas interconectadas:
+
+2.1. `usuarios`
+  Almacena las cuentas de acceso y perfiles del sistema.
+  - Clave Primaria: `id_usuario`
+  - Roles (`tipo_usuario`): 'USUARIO' (interno/registrado), 'ADMINISTRADOR' 
+    y 'EXTERNO'.
+  - Restricciones: `correo` y `codigo_usuario` son únicos (UNIQUE). Las 
+    contraseñas se almacenan exclusivamente como hashes seguros (`password_hash`, 
+    ej. bcrypt $2y$10$...). El borrado lógico se maneja mediante `activo` (1/0).
+
+2.2. `canchas`
+  Catálogo de los escenarios deportivos disponibles.
+  - Clave Primaria: `id_cancha`
+  - Atributos clave: `nombre` (UNIQUE), `deporte`, `tarifa` (valor base por 
+    franja), `restricciones` (reglas de uso) y `estado` ('DISPONIBLE', 
+    'MANTENIMIENTO', 'INACTIVA').
+
+2.3. `horarios`
+  Define las franjas horarias parametrizadas en las que opera cada cancha.
+  - Clave Primaria: `id_horario`
+  - Clave Foránea: `id_cancha` -> `canchas(id_cancha)` (ON DELETE CASCADE).
+  - Restricción anti-duplicados: `uq_horario_cancha_tramo` evita registrar la 
+    misma combinación de cancha, `hora_inicio` y `hora_fin`.
+
+2.4. `descuentos_usuarios`
+  Gestiona promociones, convenios y bonos aplicables a las reservas.
+  - Clave Primaria: `id_descuento`
+  - Clave Foránea: `id_cancha` -> `canchas(id_cancha)` (ON DELETE SET NULL). 
+    Si es NULL, aplica a cualquier cancha.
+  - Reglas de negocio: Permite segmentar por `tipo_usuario_aplicable` 
+    ('USUARIO', 'EXTERNO', 'TODOS'), por `deporte`, tipo de cálculo 
+    ('PORCENTAJE' o 'MONTO_FIJO') y rango de fechas (`fecha_inicio`, `fecha_fin`).
+
+2.5. `reservas`
+  Tabla transaccional central que vincula usuarios, espacios, horarios y tarifas.
+  - Clave Primaria: `id_reserva`
+  - Claves Foráneas: `id_usuario`, `id_cancha`, `id_horario`, `id_descuento`.
+  - Trazabilidad financiera: Almacena una fotografía de los valores al momento 
+    de reservar (`tarifa_base`, `valor_descuento`, `monto_final`) para evitar 
+    que cambios futuros en las tarifas alteren reservas históricas.
+  - Ciclo de vida (`estado`): 'PENDIENTE' -> 'CONFIRMADA' / 'MODIFICADA' / 
+    'CANCELADA' -> 'COMPLETADA'.
+
+2.6. `historial_reservas`
+  Bitácora de auditoría que registra cada transición de estado de una reserva.
+  - Clave Primaria: `id_historial`
+  - Clave Foránea: `id_reserva` -> `reservas(id_reserva)` (ON DELETE CASCADE).
+  - Atributos: `estado_anterior`, `estado_nuevo`, `detalle` y `registrado_en`.
+
+2.7. `pagos`
+  Registra las transacciones financieras asociadas a una reserva.
+  - Clave Primaria: `id_pago`
+  - Clave Foránea: `id_reserva` -> `reservas(id_reserva)`.
+  - Atributos clave: `monto`, `pasarela_pago`, `referencia_transaccion` (UNIQUE) 
+    y `estado_pago` ('PENDIENTE', 'APROBADO', 'RECHAZADO', 'REEMBOLSADO').
+
+2.8. `comprobantes`
+  Soporte oficial emitido únicamente cuando un pago ha sido aprobado.
+  - Clave Primaria: `id_comprobante`
+  - Clave Foránea: `id_pago` -> `pagos(id_pago)` (UNIQUE, relación 1 a 1).
+  - Atributos: `codigo_comprobante` (UNIQUE, ej. 'COMP-2026-000001') y `emitido_en`.
+
+
+3. FLUJO DE FUNCIONAMIENTO DEL NEGOCIO
+--------------------------------------------------------------------------------
+El ciclo operativo de la base de datos sigue una secuencia lógica estricta:
+
+  Paso 1: Parametrización (Administrador)
+    Se crean las `canchas` y se les asignan franjas en `horarios`. Opcionalmente, 
+    se configuran reglas en `descuentos_usuarios`.
+
+  Paso 2: Consulta de Disponibilidad (Cliente Web / Escritorio / Móvil)
+    El sistema filtra canchas con estado 'DISPONIBLE', cruza sus `horarios` 
+    activos y excluye aquellos tramos que ya tengan un registro en `reservas` 
+    para la `fecha_reserva` consultada en estado distinto a 'CANCELADA'.
+
+  Paso 3: Creación de Reserva y Auditoría Inicial
+    Se inserta el registro en `reservas` con estado 'PENDIENTE' (o 'CONFIRMADA' 
+    si es pago directo en sitio), calculando `monto_final = tarifa_base - 
+    valor_descuento`. Simultáneamente, se inserta un registro en 
+    `historial_reservas` (`estado_anterior`: NULL, `estado_nuevo`: 'PENDIENTE').
+
+  Paso 4: Procesamiento de Pago y Emisión de Comprobante
+    Se crea un registro en `pagos`. Cuando la pasarela o caja cambia `estado_pago` 
+    a 'APROBADO':
+      a) Se genera el registro único en `comprobantes`.
+      b) Se actualiza `reservas.estado` a 'CONFIRMADA'.
+      c) Se registra la transición en `historial_reservas`.
+
+  Paso 5: Cancelación o Modificación
+    Si un usuario cancela dentro del plazo, se actualiza `reservas.estado` a 
+    'CANCELADA', se documenta `motivo_cancelacion`, se registra en 
+    `historial_reservas` y el horario vuelve a quedar libre para otros usuarios.
+
+
+4. OPTIMIZACIÓN, CONCURRENCIA Y SEGURIDAD
+--------------------------------------------------------------------------------
+- Índices estratégicos:
+  * `idx_reservas_disponibilidad` (`id_cancha`, `fecha_reserva`, `id_horario`, 
+    `estado`): Acelera las consultas de disponibilidad en tiempo real.
+  * `idx_reservas_usuario_fecha`: Optimiza la carga del historial personal.
+  * `idx_descuentos_vigencia`: Agiliza la validación de cupones activos.
+
+- Control de Concurrencia (Anti-Cruce):
+  Al utilizar InnoDB, la capa de repositorio de las aplicaciones debe ejecutar 
+  las inserciones de reservas dentro de bloques transaccionales (`START TRANSACTION` 
+  ... `COMMIT`) bloqueando la consulta de verificación (`SELECT ... FOR UPDATE`) 
+  para evitar que dos clientes (ej. Web y Móvil) reserven la misma cancha y hora 
+  en el mismo milisegundo.
+
+- Seguridad y Protección de Datos:
+  * Contraseñas cifradas con algoritmos robustos (bcrypt).
+  * En entornos de producción o pruebas integradas, las aplicaciones deben 
+    conectarse mediante un usuario dedicado (ej. `sircd_app`) con privilegios 
+    limitados (SELECT, INSERT, UPDATE, DELETE) y nunca usando `root`.
+  * Toda consulta desde el backend debe usar Sentencias Preparadas (Prepared 
+    Statements) para mitigar inyección SQL.
+
+
+5. GUÍA DE INSTALACIÓN Y RESPALDO EN XAMPP
+--------------------------------------------------------------------------------
+5.1. Importación vía phpMyAdmin:
+  1. Iniciar los servicios Apache y MySQL en el Panel de Control de XAMPP.
+  2. Acceder a http://localhost/phpmyadmin.
+  3. Crear una base de datos llamada `sircd` con cotejamiento `utf8mb4_unicode_ci`.
+  4. Seleccionar la base de datos `sircd`, ir a la pestaña "Importar", 
+     seleccionar el archivo `sircd.sql` y hacer clic en "Importar".
+
+5.2. Importación vía Consola (CMD / Terminal en Windows):
+  C:\xampp\mysql\bin\mysql.exe -u root -e "CREATE DATABASE IF NOT EXISTS sircd CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+  C:\xampp\mysql\bin\mysql.exe -u root sircd < ruta\al\archivo\sircd.sql
+
+5.3. Generación de Respaldo (Backup):
+  C:\xampp\mysql\bin\mysqldump.exe -u root sircd > respaldo_sircd.sql
+================================================================================
