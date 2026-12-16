@@ -1,85 +1,107 @@
 
-# ReservaCanchas — Aplicación Móvil
+# ReservaCanchas — Aplicación Móvil Android
 
-**Proyecto:** Sistema Integrado de Reserva de Canchas Deportivas (SIRCD).
-
-**Materia:** Arquitectura de Software — CUN.
-
-**Responsable:** Oscar.
+**Proyecto:** Sistema Integrado de Reserva de Canchas Deportivas (SIRCD)  
+**Asignatura:** Arquitectura de Software — CUN  
+**Responsable:** Oscar  
+**Tecnologías:** Android Studio 2026.2.3, Kotlin, Jetpack Compose y Android SDK.
 
 ## 1. Descripción
 
-ReservaCanchas es el módulo móvil del Sistema Integrado de Reserva de Canchas Deportivas. Su propósito es facilitar la consulta de escenarios deportivos y la gestión de reservas desde dispositivos Android.
+ReservaCanchas es el módulo móvil del Sistema Integrado de Reserva de Canchas Deportivas (SIRCD). Permite consultar escenarios deportivos, revisar disponibilidad y gestionar reservas desde dispositivos Android.
 
 ## 2. Objetivo
 
-Desarrollar una aplicación móvil que permita a los usuarios acceder a los servicios de reserva de canchas deportivas.
+Desarrollar una aplicación móvil que facilite el acceso a los servicios de reserva de escenarios deportivos, mediante una interfaz intuitiva y organizada.
 
 ## 3. Tecnologías utilizadas
 
-- Android Studio.
+- Android Studio 2026.2.3.
 - Kotlin.
 - Jetpack Compose.
+- Material Design 3.
 - Android SDK.
 
 ## 4. Estructura del proyecto
 
-- `data`: gestión de datos.
+- `data`: repositorios y gestión de datos.
 - `models`: modelos de información.
-- `navigation`: navegación entre pantallas.
-- `screens`: interfaces de usuario.
-- `ui.theme`: configuración visual.
+- `navigation`: organización de la navegación.
+- `screens`: pantallas de la aplicación.
+- `ui.theme`: configuración de colores y estilos visuales.
 
-## 5. Funcionalidades previstas
+## 5. Funcionalidades implementadas
 
+### Autenticación y usuarios
 - Inicio de sesión.
+- Validación de correo y contraseña.
+- Mostrar y ocultar contraseña.
+- Registro de usuarios.
+- Validación de correo duplicado.
+- Menús diferenciados por tipo de usuario.
+- Consulta del perfil.
+
+### Gestión deportiva
 - Consulta de canchas.
+- Visualización de tarifas y restricciones.
 - Consulta de disponibilidad.
+- Selección de fechas y horarios.
 - Gestión de reservas.
-- Consulta de reservas realizadas.
+- Consulta del historial.
+- Cancelación de reservas.
 
-## 6. Integración
+### Pagos y comprobantes
+- Selección de tarjeta, transferencia y efectivo.
+- Registro de pagos simulados.
+- Identificación de pagos aprobados y pendientes.
+- Generación visual de comprobantes.
+- Visualización de valores y estados de reserva.
 
-La aplicación móvil se integrará con los componentes compartidos del sistema SIRCD, siguiendo los acuerdos técnicos definidos por el equipo.
+## 6. Arquitectura e integración
 
-## 7. Aspectos pendientes
+La aplicación está organizada por paquetes y utiliza repositorios locales para las operaciones de demostración.
 
-- Estructura definitiva de la base de datos.
-- Definición de la API y mecanismo de integración.
-- Paleta de colores y logotipo.
-- Perfiles y permisos de usuario.
+La base de datos compartida del proyecto es `sircd`, desarrollada en MariaDB 10.4.32.
 
-## 8. Avances del desarrollo móvil
+La integración definitiva se realizará mediante una API REST común, respetando la estructura de datos y los acuerdos establecidos por el equipo.
 
-### Primera versión funcional
+El módulo Android no debe conectarse directamente a MariaDB ni crear una base de datos paralela.
 
-Se ha creado la estructura inicial de la aplicación móvil ReservaCanchas utilizando Android Studio, Kotlin y Jetpack Compose.
+## 7. Estado de las pruebas
 
-**Actividades realizadas:**
+Se han realizado pruebas locales de:
 
-- Creación del proyecto Android.
-- Organización de paquetes: data, models, navigation y screens.
-- Desarrollo de la pantalla principal (HomeScreen).
-- Creación de la pantalla de consulta de canchas (CanchasScreen).
-- Implementación de navegación entre ambas pantallas.
-- Configuración de un emulador Pixel 6 para realizar pruebas.
+- Inicio de sesión con usuarios de demostración.
+- Registro de usuarios nuevos.
+- Rechazo de correos duplicados.
+- Consulta de canchas y disponibilidad.
+- Consulta y cancelación de reservas.
+- Selección de los tres métodos de pago.
+- Visualización de comprobantes.
+- Identificación de pagos pendientes y aprobados.
+- Compilación de las pantallas principales.
 
-### Pruebas realizadas
+## 8. Limitaciones actuales
 
-- Compilación exitosa del proyecto.
-- Instalación y ejecución en el emulador Android.
-- Verificación del acceso a la pantalla de consulta de canchas.
-- Verificación del regreso a la pantalla principal.
+- Los datos de usuarios y reservas se gestionan mediante repositorios locales de demostración.
+- Los pagos no utilizan una pasarela bancaria real.
+- La persistencia definitiva depende del backend y de MariaDB.
+- La autenticación segura mediante el backend está pendiente.
+- La integración con los módulos web y de escritorio está pendiente de pruebas.
 
-### Estado actual
+## 9. Actividades pendientes
 
-La aplicación cuenta con dos pantallas funcionales y navegación básica.
+1. Completar las validaciones de seguridad de contraseñas.
+2. Confirmar la disponibilidad de la API REST.
+3. Coordinar los endpoints y contratos de datos con el responsable de la base de datos.
+4. Integrar el inicio de sesión y registro con el backend.
+5. Conectar las operaciones de canchas y reservas.
+6. Implementar la persistencia de pagos y comprobantes.
+7. Realizar pruebas de integración con los módulos web y de escritorio.
+8. Sincronizar y validar los cambios finales en GitHub.
 
-**Próximas actividades:**
+## 10. Estado del módulo
 
-- Incorporar tarjetas visuales de escenarios deportivos.
-- Desarrollar la consulta de disponibilidad.
-- Implementar la gestión de reservas.
-- Definir la integración con los componentes compartidos del sistema SIRCD.
-- Aplicar la identidad visual acordada por el equipo.
+El módulo móvil cuenta con una interfaz funcional y pruebas locales de sus principales operaciones. Se encuentra pendiente la integración definitiva con el backend y la base de datos compartida SIRCD.
 
+**Responsable del módulo móvil:** Oscar.
