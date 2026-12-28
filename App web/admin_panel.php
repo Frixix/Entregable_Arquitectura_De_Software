@@ -16,9 +16,9 @@ if (isset($_POST['cambiar_estado'])) {
     mysqli_stmt_bind_param($stmt, "si", $nuevo_estado, $id_reserva);
     
     if (mysqli_stmt_execute($stmt)) {
-        $mensaje = '<div class="alerta exito">✅ Estado actualizado correctamente</div>';
+        $mensaje = '<div class="alerta exito">Estado actualizado correctamente</div>';
     } else {
-        $mensaje = '<div class="alerta error">❌ Error al actualizar</div>';
+        $mensaje = '<div class="alerta error">Error al actualizar</div>';
     }
 }
 
@@ -111,7 +111,7 @@ ORDER BY r.fecha_reserva DESC
 </head>
 <body>
     <div class="barra-superior">
-        <h2>🏟️ SIRCD — Panel de Administración</h2>
+        <h2>SIRCD — Panel de Administración</h2>
         <div>
             <span>Bienvenido, <?php echo $_SESSION['nombre']; ?> (Administrador)</span>
             <a href="cerrar_sesion.php" class="btn-salir">Cerrar Sesión</a>
@@ -124,7 +124,7 @@ ORDER BY r.fecha_reserva DESC
         <?php echo $mensaje; ?>
 
         <div class="tarjeta">
-            <h3>📊 Todas las Reservas del Sistema</h3>
+            <h3>Todas las Reservas del Sistema</h3>
             
             <?php if(mysqli_num_rows($reservas) > 0): ?>
                 <table>

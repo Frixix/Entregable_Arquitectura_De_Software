@@ -112,7 +112,7 @@ fun DisponibilidadScreen(
                 .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
             Text(
-                text = "🏟️ SIRCD",
+                text = "SIRCD",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -217,7 +217,7 @@ fun DisponibilidadScreen(
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = "🏟️ ${cancha.nombre}",
+                            text = "${cancha.nombre}",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = VerdeSIRCD
@@ -298,7 +298,7 @@ fun DisponibilidadScreen(
                     contentColor = VerdeSIRCD
                 )
             ) {
-                Text("📅  $fechaMostrar")
+                Text("$fechaMostrar")
             }
 
             if (mostrarCalendario) {
@@ -427,7 +427,7 @@ fun DisponibilidadScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "🕒 ${horario.horaInicio} - ${horario.horaFin}",
+                                text = "${horario.horaInicio} - ${horario.horaFin}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF333333)

@@ -97,7 +97,7 @@ $resultado = mysqli_query($conexion, $consulta);
 </head>
 <body>
     <div class="barra-superior">
-        <h2>🏟️ SIRCD</h2>
+        <h2>SIRCD</h2>
         <div>
             <span>Bienvenido, <?php echo $_SESSION['nombre']; ?></span>
             <a href="cerrar_sesion.php" class="btn-salir">Cerrar Sesión</a>
@@ -107,7 +107,7 @@ $resultado = mysqli_query($conexion, $consulta);
     <div class="contenedor-principal">
         <a href="index.php" class="volver">← Volver al menú principal</a>
         <div class="tarjeta">
-            <h3>🔍 Consultar Disponibilidad de Canchas</h3>
+            <h3>Consultar Disponibilidad de Canchas</h3>
             <div class="form-fecha">
                 <form method="GET" action="disponibilidad.php">
                     <label for="fecha">Selecciona la fecha:</label>

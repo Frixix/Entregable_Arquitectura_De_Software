@@ -41,7 +41,7 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "🏟️ SIRCD",
+                text = "SIRCD",
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = Blanco
@@ -109,25 +109,25 @@ fun HomeScreen(
                         "USUARIO", "EXTERNO" -> {
 
                             OpcionMenu(
-                                titulo = "🔎  Consultar canchas",
+                                titulo = "Consultar canchas",
                                 descripcion = "Explora los escenarios deportivos",
                                 onClick = onConsultarCanchas
                             )
 
                             OpcionMenu(
-                                titulo = "📅  Disponibilidad",
+                                titulo = "Disponibilidad",
                                 descripcion = "Consulta fechas y horarios disponibles",
                                 onClick = onVerDisponibilidad
                             )
 
                             OpcionMenu(
-                                titulo = "📋  Mis reservas",
+                                titulo = "Mis reservas",
                                 descripcion = "Consulta y gestiona tus reservas",
                                 onClick = onMisReservas
                             )
 
                             OpcionMenu(
-                                titulo = "👤  Mi perfil",
+                                titulo = "Mi perfil",
                                 descripcion = "Consulta tu información personal",
                                 onClick = onMiPerfil
                             )
@@ -144,13 +144,13 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             OpcionMenu(
-                                titulo = "🔎  Consultar canchas",
+                                titulo = "Consultar canchas",
                                 descripcion = "Explora los escenarios deportivos",
                                 onClick = onConsultarCanchas
                             )
 
                             OpcionMenu(
-                                titulo = "👤  Mi perfil",
+                                titulo = "Mi perfil",
                                 descripcion = "Consulta tu información personal",
                                 onClick = onMiPerfil
                             )

@@ -36,9 +36,9 @@ fun FacturaScreen(
     }
 
     val metodo = when (reserva.metodoPago) {
-        "TARJETA" -> "💳 Tarjeta de Crédito / Débito"
-        "TRANSFERENCIA" -> "🏦 Transferencia Bancaria"
-        "EFECTIVO" -> "💵 Efectivo"
+        "TARJETA" -> "Tarjeta de Crédito / Débito"
+        "TRANSFERENCIA" -> "Transferencia Bancaria"
+        "EFECTIVO" -> "Efectivo"
         else -> reserva.metodoPago
     }
 
@@ -76,7 +76,7 @@ fun FacturaScreen(
                 .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
             Text(
-                text = "🏟️ SIRCD",
+                text = "SIRCD",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -126,7 +126,7 @@ fun FacturaScreen(
                 ) {
 
                     Text(
-                        text = "🧾 FACTURA SIMULADA SIRCD",
+                        text = "FACTURA SIMULADA SIRCD",
                         modifier = Modifier.fillMaxWidth(),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,

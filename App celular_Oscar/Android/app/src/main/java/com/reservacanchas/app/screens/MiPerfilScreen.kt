@@ -51,7 +51,7 @@ fun MiPerfilScreen(
                 .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Text(
-                text = "🏟️ SIRCD",
+                text = "SIRCD",
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -150,11 +150,11 @@ fun MiPerfilScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    DatoPerfil("🆔 Código", usuario.codigoUsuario ?: "No asignado")
+                    DatoPerfil("Código", usuario.codigoUsuario ?: "No asignado")
 
-                    DatoPerfil("✉️ Correo electrónico", usuario.correo)
+                    DatoPerfil("Correo electrónico", usuario.correo)
 
-                    DatoPerfil("📞 Teléfono", usuario.telefono ?: "No registrado")
+                    DatoPerfil("Teléfono", usuario.telefono ?: "No registrado")
 
                     Spacer(modifier = Modifier.height(12.dp))
 

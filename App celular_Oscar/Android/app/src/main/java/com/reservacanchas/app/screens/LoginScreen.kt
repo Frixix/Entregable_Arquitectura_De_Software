@@ -75,7 +75,7 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "🏟️ SIRCD",
+                    text = "SIRCD",
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     color = VerdeSIRCD

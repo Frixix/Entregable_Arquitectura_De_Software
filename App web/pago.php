@@ -89,7 +89,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 </head>
 <body>
     <div class="barra-superior">
-        <h2>🏟️ SIRCD</h2>
+        <h2>SIRCD</h2>
         <div>
             <span>Bienvenido, <?php echo $_SESSION['nombre']; ?></span>
             <a href="cerrar_sesion.php" class="btn-salir">Cerrar Sesión</a>
@@ -100,7 +100,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <a href="mis_reservas.php" class="volver">← Volver a mis reservas</a>
         <div class="tarjeta">
             <?php if (!$mostrarFactura): ?>
-                <h3>💰 Pasarela de Pago Ficticia</h3>
+                <h3>Pasarela de Pago Ficticia</h3>
                 <div class="resumen">
                     <p><strong>Usuario:</strong> <?php echo $reserva['nombre_completo']; ?></p>
                     <p><strong>Cancha:</strong> <?php echo $reserva['nombre']; ?></p>
@@ -113,16 +113,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <label><strong>Selecciona el método de pago:</strong></label>
                     <br><br>
                     <select name="metodo_pago" required>
-                        <option value="Tarjeta">💳 Tarjeta de Crédito / Débito</option>
-                        <option value="Transferencia">🏦 Transferencia Bancaria</option>
-                        <option value="Efectivo">💵 Efectivo (Ventanilla / Banco)</option>
+                        <option value="Tarjeta">Tarjeta de Crédito / Débito</option>
+                        <option value="Transferencia">Transferencia Bancaria</option>
+                        <option value="Efectivo">Efectivo (Ventanilla / Banco)</option>
                     </select>
                     <br><br>
-                    <button type="submit" class="btn-principal">✅ Generar Factura</button>
+                    <button type="submit" class="btn-principal">Generar Factura</button>
                 </form>
             <?php else: ?>
                 <div class="factura">
-                    <h3 style="text-align:center;">🧾 FACTURA SIMULADA SIRCD</h3>
+                    <h3 style="text-align:center;">FACTURA SIMULADA SIRCD</h3>
                     <hr>
                     <p><strong>Factura N°:</strong> <?php echo $id_reserva; ?></p>
                     <p><strong>Usuario:</strong> <?php echo $reserva['nombre_completo']; ?></p>
@@ -134,13 +134,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <hr>
                     <?php
                         if($_POST['metodo_pago'] == "Tarjeta"){
-                            echo "<p><strong>Método:</strong> 💳 Tarjeta de Crédito / Débito</p>";
-                            echo "<p>✅ Pago aprobado virtualmente.</p>";
+                            echo "<p><strong>Método:</strong> Tarjeta de Crédito / Débito</p>";
+                            echo "<p>Pago aprobado virtualmente.</p>";
                         }elseif($_POST['metodo_pago'] == "Transferencia"){
-                            echo "<p><strong>Método:</strong> 🏦 Transferencia Bancaria</p>";
+                            echo "<p><strong>Método:</strong> Transferencia Bancaria</p>";
                             echo "<p>Realiza la transferencia al número ficticio: <strong>000-1234-5678</strong></p>";
                         }elseif($_POST['metodo_pago'] == "Efectivo"){
-                            echo "<p><strong>Método:</strong> 💵 Efectivo</p>";
+                            echo "<p><strong>Método:</strong> Efectivo</p>";
                             echo "<p>Debes acercarte a la ventanilla del coliseo o al banco autorizado para realizar el pago.</p>";
                         }
                     ?>

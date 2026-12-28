@@ -67,7 +67,7 @@ if (!isset($_SESSION['id_usuario'])) {
 </head>
 <body>
     <div class="barra-superior">
-        <h2>🏟️ SIRCD</h2>
+        <h2>SIRCD</h2>
         <div>
             <span>Bienvenido, <?php echo $_SESSION['nombre']; ?></span>
             <a href="cerrar_sesion.php" class="btn-salir">Cerrar Sesión</a>
@@ -79,10 +79,10 @@ if (!isset($_SESSION['id_usuario'])) {
             <h3>Menú Principal</h3>
             <p>Selecciona la opción que deseas realizar:</p>
             <div class="grid-opciones">
-                <a href="disponibilidad.php" class="opcion">🔍 Consultar Disponibilidad</a>
-                <a href="mis_reservas.php" class="opcion">📅 Mis Reservas</a>
+                <a href="disponibilidad.php" class="opcion">Consultar Disponibilidad</a>
+                <a href="mis_reservas.php" class="opcion">Mis Reservas</a>
                 <?php if ($_SESSION['tipo_usuario'] == 'ADMINISTRADOR'): ?>
-                    <a href="admin_panel.php" class="opcion">⚙️ Panel de Administración</a>
+                    <a href="admin_panel.php" class="opcion">Panel de Administración</a>
                 <?php endif; ?>
             </div>
         </div>

@@ -43,7 +43,7 @@ fun CanchasScreen(onVolver: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Text(
-                text = "🏟️ SIRCD",
+                text = "SIRCD",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = Blanco
@@ -107,7 +107,7 @@ fun CanchasScreen(onVolver: () -> Unit) {
                         ) {
 
                             Text(
-                                text = "🏟️ ${cancha.nombre}",
+                                text = "${cancha.nombre}",
                                 fontSize = 17.sp,
                                 color = VerdePrincipal,
                                 fontWeight = FontWeight.Bold

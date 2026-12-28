@@ -13,7 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (mysqli_num_rows($resultado) == 1) {
         $fila = mysqli_fetch_assoc($resultado);
         
-        // ⚠️ Nota: Los hash del dump son ejemplos. Cuando crees usuarios reales, usa password_hash()
+        // Nota: Los hash del dump son ejemplos. Cuando crees usuarios reales, usa password_hash()
         // Por ahora comparamos texto plano solo para pruebas — CAMBIAR en producción
         if ($contraseña === "admin123") {
             $_SESSION['id_usuario'] = $fila['id_usuario'];

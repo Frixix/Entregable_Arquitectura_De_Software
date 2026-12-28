@@ -67,7 +67,7 @@ fun RegisterScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "🏟️ SIRCD",
+                    text = "SIRCD",
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                     color = VerdeRegistro

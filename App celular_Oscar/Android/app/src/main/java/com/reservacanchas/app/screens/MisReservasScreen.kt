@@ -122,7 +122,7 @@ fun MisReservasScreen(
                 .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Text(
-                text = "🏟️ SIRCD",
+                text = "SIRCD",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = Blanco
@@ -220,7 +220,7 @@ fun MisReservasScreen(
                         ) {
 
                             Text(
-                                text = "🏟️ ${reserva.nombreCancha}",
+                                text = "${reserva.nombreCancha}",
                                 fontSize = 17.sp,
                                 color = VerdePrincipal,
                                 fontWeight = FontWeight.Bold
@@ -229,7 +229,7 @@ fun MisReservasScreen(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
-                                "📅 Fecha de reserva",
+                                "Fecha de reserva",
                                 fontSize = 12.sp,
                                 color = TextoSecundario
                             )
@@ -246,7 +246,7 @@ fun MisReservasScreen(
                             Spacer(modifier = Modifier.height(9.dp))
 
                             Text(
-                                "🕒 Horario reservado",
+                                "Horario reservado",
                                 fontSize = 12.sp,
                                 color = TextoSecundario
                             )
@@ -365,7 +365,7 @@ fun MisReservasScreen(
                                     )
                                 ) {
                                     Text(
-                                        "💳 Pagar",
+                                        "Pagar",
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -433,13 +433,6 @@ fun MisReservasScreen(
                                     .padding(26.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(
-                                    "📋",
-                                    fontSize = 36.sp
-                                )
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
                                 Text(
                                     "No tienes reservas registradas.",
                                     color = TextoSecundario,

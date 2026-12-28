@@ -15,7 +15,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $id_usuario = $_SESSION['id_usuario'];
     $estado = "PENDIENTE";
     
-    // ✅ Validación importante: comprobamos que la cancha SIGA libre justo antes de guardar
+    // Validación importante: comprobamos que la cancha SIGA libre justo antes de guardar
     $verificar = mysqli_query($conexion, "SELECT * FROM reservas WHERE id_cancha = $id_cancha AND id_horario = $id_horario AND fecha_reserva = '$fecha_reserva' AND estado NOT IN ('CANCELADA')");
     
     if(mysqli_num_rows($verificar) > 0){
@@ -89,7 +89,7 @@ $cancha = mysqli_fetch_assoc($resultado);
 </head>
 <body>
     <div class="barra-superior">
-        <h2>🏟️ SIRCD</h2>
+        <h2>SIRCD</h2>
         <div>
             <span>Bienvenido, <?php echo $_SESSION['nombre']; ?></span>
             <a href="cerrar_sesion.php" class="btn-salir">Cerrar Sesión</a>
@@ -99,7 +99,7 @@ $cancha = mysqli_fetch_assoc($resultado);
     <div class="contenedor-principal">
         <a href="disponibilidad.php?fecha=<?php echo $fecha_reserva; ?>" class="volver">← Volver a disponibilidad</a>
         <div class="tarjeta">
-            <h3>📋 Confirmar Reserva</h3>
+            <h3>Confirmar Reserva</h3>
             <?php if(isset($error) && $error != ''): ?>
                 <div class="alerta error"><?php echo $error; ?></div>
             <?php endif; ?>
@@ -111,7 +111,7 @@ $cancha = mysqli_fetch_assoc($resultado);
                 <p><strong>Tarifa:</strong> $<?php echo number_format($cancha['tarifa']); ?></p>
             </div>
             <form method="POST">
-                <button type="submit" class="btn-principal">✅ Confirmar Reserva</button>
+                <button type="submit" class="btn-principal">Confirmar Reserva</button>
             </form>
         </div>
     </div>

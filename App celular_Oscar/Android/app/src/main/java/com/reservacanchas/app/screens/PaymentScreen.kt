@@ -42,9 +42,9 @@ fun PaymentScreen(
     }
 
     val metodos = listOf(
-        "TARJETA" to "💳 Tarjeta de crédito o débito",
-        "TRANSFERENCIA" to "🏦 Transferencia bancaria",
-        "EFECTIVO" to "💵 Pago en efectivo"
+        "TARJETA" to "Tarjeta de crédito o débito",
+        "TRANSFERENCIA" to "Transferencia bancaria",
+        "EFECTIVO" to "Pago en efectivo"
     )
 
     Column(
@@ -61,7 +61,7 @@ fun PaymentScreen(
                 .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Text(
-                text = "🏟️ SIRCD",
+                text = "SIRCD",
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = Blanco
@@ -106,7 +106,7 @@ fun PaymentScreen(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "🏟️ Resumen de la reserva",
+                        text = "Resumen de la reserva",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = VerdePrincipal

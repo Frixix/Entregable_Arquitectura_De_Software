@@ -70,10 +70,10 @@ ESTADOS = {
 
 ICONOS_DISCIPLINA = {
     # palabra clave (sin tildes) dentro del deporte: (icono, fondo)
-    "futbol": ("⚽", PRIMARIO_CLARO),
-    "baloncesto": ("🏀", "#FFEDD5"),
-    "voleibol": ("🏐", "#E0F2FE"),
-    "tenis": ("🎾", "#FEF9C3"),
+    "futbol": ("FU", PRIMARIO_CLARO),
+    "baloncesto": ("BA", "#FFEDD5"),
+    "voleibol": ("VO", "#E0F2FE"),
+    "tenis": ("TE", "#FEF9C3"),
 }
 
 
@@ -83,7 +83,7 @@ def icono_de(disciplina: str) -> tuple[str, str]:
     for clave, valor in ICONOS_DISCIPLINA.items():
         if clave in texto:
             return valor
-    return ("🏟", PRIMARIO_CLARO)
+    return ("CD", PRIMARIO_CLARO)
 
 
 def formato_cop(valor: int) -> str:
@@ -115,7 +115,7 @@ class InterfazReservas:
         self.f_pequena = ctk.CTkFont("Segoe UI", 11)
         self.f_pequena_negrita = ctk.CTkFont("Segoe UI", 11, "bold")
         self.f_dato = ctk.CTkFont("Segoe UI", 28, "bold")
-        self.f_icono = ctk.CTkFont("Segoe UI Emoji", 26)
+        self.f_icono = ctk.CTkFont("Segoe UI", 17, "bold")
 
         self.estado_bd = self.app.conectar_bd()
         self.pantalla: ctk.CTkFrame | None = None
@@ -175,7 +175,7 @@ class InterfazReservas:
 
     def _icono_disciplina(self, padre, disciplina: str, tamano: int = 56) -> ctk.CTkLabel:
         icono, fondo = icono_de(disciplina)
-        return ctk.CTkLabel(padre, text=icono, font=self.f_icono, fg_color=fondo, corner_radius=14,
+        return ctk.CTkLabel(padre, text=icono, font=self.f_icono, text_color=TEXTO, fg_color=fondo, corner_radius=14,
                             width=tamano, height=tamano)
 
     def _segmentos(self, padre, opciones: list[str], seleccion: str, al_cambiar: Callable[[str], None],
@@ -307,7 +307,7 @@ class InterfazReservas:
         marca.grid(row=0, column=0, sticky="nsew")
         interior = ctk.CTkFrame(marca, fg_color="transparent")
         interior.place(relx=0.5, rely=0.5, anchor="center")
-        ctk.CTkLabel(interior, text="⚽", font=ctk.CTkFont("Segoe UI Emoji", 46), fg_color=ACENTO,
+        ctk.CTkLabel(interior, text="CUN", text_color="#FFFFFF", font=ctk.CTkFont("Segoe UI", 26, "bold"), fg_color=ACENTO,
                      corner_radius=24, width=96, height=96).pack(anchor="w")
         ctk.CTkLabel(interior, text="Reserva de\nCanchas", font=ctk.CTkFont("Segoe UI", 38, "bold"),
                      text_color="#FFFFFF", justify="left").pack(anchor="w", pady=(24, 6))
@@ -330,7 +330,7 @@ class InterfazReservas:
         cuerpo = ctk.CTkFrame(tarjeta, fg_color="transparent")
         cuerpo.pack(padx=40, pady=36)
 
-        self._etiqueta(cuerpo, "Bienvenido 👋", fuente=self.f_titulo).pack(anchor="w")
+        self._etiqueta(cuerpo, "Bienvenido", fuente=self.f_titulo).pack(anchor="w")
         if self.app.modo_bd:
             self._formulario_login_bd(cuerpo)
             return
@@ -446,7 +446,7 @@ class InterfazReservas:
 
         logo = ctk.CTkFrame(lateral, fg_color="transparent")
         logo.pack(fill="x", padx=20, pady=(26, 30))
-        ctk.CTkLabel(logo, text="⚽", font=ctk.CTkFont("Segoe UI Emoji", 20), fg_color=PRIMARIO, corner_radius=10,
+        ctk.CTkLabel(logo, text="CC", text_color="#FFFFFF", font=ctk.CTkFont("Segoe UI", 15, "bold"), fg_color=PRIMARIO, corner_radius=10,
                      width=40, height=40).pack(side="left")
         textos = ctk.CTkFrame(logo, fg_color="transparent")
         textos.pack(side="left", padx=12)
@@ -457,13 +457,13 @@ class InterfazReservas:
         ctk.CTkLabel(lateral, text="MENÚ", font=self.f_pequena_negrita, text_color=LATERAL_TENUE).pack(
             anchor="w", padx=24, pady=(0, 6))
         opciones = [
-            ("escenarios", "🏟   Escenarios"),
+            ("escenarios", "Escenarios"),
             ("reservar", "＋   Nueva reserva"),
-            ("reservas", "🗓   Reservas" if sesion.es_admin else "🗓   Mis reservas"),
+            ("reservas", "Reservas" if sesion.es_admin else "Mis reservas"),
         ]
         if sesion.es_admin:
-            opciones.append(("tarifas", "💲   Tarifas"))
-        opciones.append(("reportes", "📊   Reportes"))
+            opciones.append(("tarifas", "Tarifas"))
+        opciones.append(("reportes", "Reportes"))
         self.botones_menu = {}
         for clave, texto in opciones:
             boton = ctk.CTkButton(lateral, text=texto, anchor="w", height=42, corner_radius=10,
@@ -678,13 +678,12 @@ class InterfazReservas:
         canchas.grid_columnconfigure((0, 1), weight=1, uniform="k")
         self._botones_cancha: dict[str, ctk.CTkButton] = {}
         for i, esc in enumerate(escenarios):
-            icono = icono_de(esc.disciplina)[0]
-            boton = ctk.CTkButton(canchas, text=f"{icono}  {esc.nombre}", anchor="w", height=48, corner_radius=12,
+            boton = ctk.CTkButton(canchas, text=esc.nombre, anchor="w", height=48, corner_radius=12,
                                   font=self.f_negrita, border_width=2,
                                   command=lambda c=esc.codigo: seleccionar_cancha(c))
             boton.grid(row=i // 2, column=i % 2, sticky="ew", padx=4, pady=4)
             if esc.estado.value == "MANTENIMIENTO":
-                boton.configure(state="disabled", text=f"🔧  {esc.nombre}\nen mantenimiento",
+                boton.configure(state="disabled", text=f"{esc.nombre}\nen mantenimiento",
                                 text_color_disabled=TEXTO_SUAVE)
             self._botones_cancha[esc.codigo] = boton
 
@@ -716,8 +715,8 @@ class InterfazReservas:
         else:
             seccion("3.  Franja horaria")
             self._segmentos(
-                cuerpo, ["☀  Diurna", "🌙  Nocturna"],
-                "☀  Diurna" if self.form["franja"] == "DIURNA" else "🌙  Nocturna",
+                cuerpo, ["Diurna", "Nocturna"],
+                "Diurna" if self.form["franja"] == "DIURNA" else "Nocturna",
                 lambda v: (self.form.update(franja="DIURNA" if "Diurna" in v else "NOCTURNA"), actualizar()),
             ).pack(fill="x")
             self._etiqueta(cuerpo, "La franja nocturna tiene recargo para tarifas pagas.", suave=True,
@@ -960,8 +959,7 @@ class InterfazReservas:
         if not visibles:
             vacio = self._tarjeta(self.area)
             vacio.pack(fill="x", padx=20, pady=6)
-            ctk.CTkLabel(vacio, text="🗓", font=ctk.CTkFont("Segoe UI Emoji", 40)).pack(pady=(34, 6))
-            self._etiqueta(vacio, "No hay reservas aquí todavía", fuente=self.f_subtitulo).pack()
+            self._etiqueta(vacio, "No hay reservas aquí todavía", fuente=self.f_subtitulo).pack(pady=(34, 0))
             self._etiqueta(vacio, "Cuando agendes una cancha aparecerá en esta lista.", suave=True).pack(pady=(2, 16))
             self._boton(vacio, "Reservar una cancha", lambda: self.mostrar_pagina("reservar"),
                         width=200).pack(pady=(0, 34))
@@ -982,14 +980,14 @@ class InterfazReservas:
             self._etiqueta(titulo, esc.nombre if esc else r.escenario, fuente=self.f_negrita).pack(side="left")
             ctk.CTkLabel(titulo, text=r.codigo_reserva, font=ctk.CTkFont("Consolas", 11, "bold"),
                          text_color=TEXTO_SUAVE, fg_color=FONDO, corner_radius=6, padx=6).pack(side="left", padx=8)
-            franja = "☀ Diurna" if r.franja == "DIURNA" else "🌙 Nocturna"
-            cuando = f"🕒 {r.horario}" if r.horario else franja
-            detalle = f"📅 {r.fecha}   ·   {cuando}   ·   ⏱ {r.horas_reservadas:g} h"
+            franja = "Diurna" if r.franja == "DIURNA" else "Nocturna"
+            cuando = f"{r.horario}" if r.horario else franja
+            detalle = f"{r.fecha}   ·   {cuando}   ·   {r.horas_reservadas:g} h"
             if r.estado == "FINALIZADA":
                 detalle += f" (usó {r.horas_consumidas:g} h)"
             self._etiqueta(info, detalle, suave=True, fuente=self.f_pequena).pack(anchor="w", pady=(2, 0))
             if es_admin:
-                self._etiqueta(info, f"👤 {r.usuario} · {r.tipo_usuario.title()}", suave=True,
+                self._etiqueta(info, f"{r.usuario} · {r.tipo_usuario.title()}", suave=True,
                                fuente=self.f_pequena).pack(anchor="w")
 
             acciones = ctk.CTkFrame(fila, fg_color="transparent")
@@ -1206,7 +1204,7 @@ class InterfazReservas:
 
         acciones = ctk.CTkFrame(self.area, fg_color="transparent")
         acciones.pack(fill="x", padx=20, pady=10)
-        self._boton(acciones, "⬇  Exportar CSV", self._exportar_csv, width=170).pack(side="right")
+        self._boton(acciones, "Exportar CSV", self._exportar_csv, width=170).pack(side="right")
 
     def _exportar_csv(self) -> None:
         reservas = self.app.listar_reservas_visibles()

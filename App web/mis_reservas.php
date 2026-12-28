@@ -79,7 +79,7 @@ $resultado = mysqli_query($conexion, $consulta);
 </head>
 <body>
     <div class="barra-superior">
-        <h2>🏟️ SIRCD</h2>
+        <h2>SIRCD</h2>
         <div>
             <span>Bienvenido, <?php echo $_SESSION['nombre']; ?></span>
             <a href="cerrar_sesion.php" class="btn-salir">Cerrar Sesión</a>
@@ -89,7 +89,7 @@ $resultado = mysqli_query($conexion, $consulta);
     <div class="contenedor-principal">
         <a href="index.php" class="volver">← Volver al menú principal</a>
         <div class="tarjeta">
-            <h3>📅 Mis Reservas</h3>
+            <h3>Mis Reservas</h3>
             <?php if(isset($_GET['exito'])): ?>
                 <div class="alerta exito"><?php echo $_GET['exito']; ?></div>
             <?php endif; ?>
@@ -119,7 +119,7 @@ $resultado = mysqli_query($conexion, $consulta);
                             <td><?php echo $fila['estado']; ?></td>
                             <td>
                                 <?php if ($fila['estado'] == 'PENDIENTE'): ?>
-                                    <a href="pago.php?id_reserva=<?php echo $fila['id_reserva']; ?>" style="color:#27ae60; font-weight:bold; text-decoration:none;">💳 Pagar</a>
+                                    <a href="pago.php?id_reserva=<?php echo $fila['id_reserva']; ?>" style="color:#27ae60; font-weight:bold; text-decoration:none;">Pagar</a>
                                     <br>
                                     <a href="cancelar_reserva.php?id_reserva=<?php echo $fila['id_reserva']; ?>" onclick="return confirm('¿Seguro que quieres cancelar esta reserva?')" style="color:#c53030; font-weight:bold; text-decoration:none;">Cancelar</a>
                                 <?php else: ?>
