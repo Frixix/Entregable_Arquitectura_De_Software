@@ -1,47 +1,39 @@
-
 package com.reservacanchas.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
-private val DarkColorScheme = darkColorScheme(
-    primary = VerdeSecundario,
-    secondary = VerdePrincipal,
-    tertiary = VerdeAccion,
-    background = TextoPrincipal,
-    surface = TextoPrincipal
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = VerdePrincipal,
-    secondary = VerdeSecundario,
-    tertiary = VerdeAccion,
-    background = FondoGeneral,
-    surface = Blanco,
+private val SircdColorScheme = lightColorScheme(
+    primary = VerdeOscuro,
     onPrimary = Blanco,
-    onSecondary = TextoPrincipal,
+    primaryContainer = VerdeSuave,
+    onPrimaryContainer = VerdeTexto,
+    secondary = VerdeLima,
+    onSecondary = VerdeSidebar,
+    secondaryContainer = GrisCaja,
+    onSecondaryContainer = TextoPrincipal,
+    tertiary = VerdeSidebar,
     onTertiary = Blanco,
+    background = FondoApp,
     onBackground = TextoPrincipal,
-    onSurface = TextoPrincipal
+    surface = Blanco,
+    onSurface = TextoPrincipal,
+    surfaceVariant = GrisCaja,
+    onSurfaceVariant = TextoSecundario,
+    outline = Borde,
+    error = Rojo,
+    onError = Blanco,
+    errorContainer = RojoSuave,
+    onErrorContainer = Rojo
 )
 
 @Composable
 fun ReservaCanchasTheme(
-    darkTheme: Boolean = false,
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) {
-        DarkColorScheme
-    } else {
-        LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = SircdColorScheme,
         typography = Typography,
         content = content
     )

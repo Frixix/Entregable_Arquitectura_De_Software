@@ -1,6 +1,6 @@
-
 package com.reservacanchas.app.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,18 +10,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reservacanchas.app.models.Reserva
+import com.reservacanchas.app.ui.theme.*
 import java.text.NumberFormat
 import java.util.Locale
-
-private val VerdeFactura = Color(0xFF2C5F2D)
-private val FondoFactura = Color(0xFFF4F6F8)
-private val GrisFactura = Color(0xFF666666)
 
 @Composable
 fun FacturaScreen(
@@ -29,34 +26,26 @@ fun FacturaScreen(
     nombreUsuario: String,
     onVolver: () -> Unit
 ) {
-    val formatoMoneda = NumberFormat.getCurrencyInstance(
-        Locale("es", "CO")
-    ).apply {
+    val formatoMoneda = NumberFormat.getCurrencyInstance(Locale("es", "CO")).apply {
         maximumFractionDigits = 0
     }
 
     val metodo = when (reserva.metodoPago) {
-        "TARJETA" -> "💳 Tarjeta de Crédito / Débito"
-        "TRANSFERENCIA" -> "🏦 Transferencia Bancaria"
-        "EFECTIVO" -> "💵 Efectivo"
+        "TARJETA" -> "💳  Tarjeta de crédito / débito"
+        "TRANSFERENCIA" -> "🏦  Transferencia bancaria"
+        "EFECTIVO" -> "💵  Efectivo"
         else -> reserva.metodoPago
     }
 
     val mensajePago = when {
-        reserva.estadoPago == "APROBADO" &&
-                reserva.metodoPago == "TARJETA" ->
+        reserva.estadoPago == "APROBADO" && reserva.metodoPago == "TARJETA" ->
             "Pago aprobado virtualmente."
-
-        reserva.estadoPago == "APROBADO" &&
-                reserva.metodoPago == "TRANSFERENCIA" ->
+        reserva.estadoPago == "APROBADO" && reserva.metodoPago == "TRANSFERENCIA" ->
             "Transferencia aprobada en esta simulación."
-
         reserva.metodoPago == "TRANSFERENCIA" ->
-            "Realiza la transferencia al número ficticio: 000-1234-5678"
-
+            "Realiza la transferencia a la cuenta ficticia: 000-1234-5678"
         reserva.metodoPago == "EFECTIVO" ->
             "Debes acercarte a la ventanilla autorizada para realizar el pago."
-
         else -> "Pago pendiente de confirmación."
     }
 
@@ -65,58 +54,57 @@ fun FacturaScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoFactura)
+            .background(FondoApp)
     ) {
-
-        // ENCABEZADO INSTITUCIONAL
-        Column(
+        // ENCABEZADO OSCURO (estilo Sidebar de la versión web)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(VerdeFactura)
-                .padding(horizontal = 20.dp, vertical = 20.dp)
+                .background(VerdeSidebar)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "🏟️ SIRCD",
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(VerdeOscuro),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "🧾", fontSize = 22.sp)
+            }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Text(
-                text = "Comprobante de pago",
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-            Text(
-                text = "Información de tu reserva deportiva",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.9f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Comprobante de pago",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blanco
+                )
+                Text(
+                    text = "Información de tu reserva deportiva",
+                    fontSize = 12.sp,
+                    color = Blanco.copy(alpha = 0.72f)
+                )
+            }
         }
 
-        // CONTENIDO DE LA FACTURA Y BOTÓN
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-
-            // TARJETA DESPLAZABLE
-            Card(
+            // TARJETA DEL COMPROBANTE
+            Surface(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 4.dp
-                )
+                color = Blanco,
+                border = BorderStroke(1.dp, Borde),
+                shadowElevation = 1.dp
             ) {
                 Column(
                     modifier = Modifier
@@ -124,131 +112,105 @@ fun FacturaScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(20.dp)
                 ) {
-
                     Text(
-                        text = "🧾 FACTURA SIMULADA SIRCD",
+                        text = "FACTURA SIMULADA SIRCD",
                         modifier = Modifier.fillMaxWidth(),
-                        fontSize = 18.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = VerdeFactura,
+                        color = TextoPrincipal,
                         textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    HorizontalDivider(color = Color(0xFFE0E0E0))
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "Factura N.º ${reserva.numeroFactura}",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = VerdeFactura
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Text(
-                        text = "DATOS DEL USUARIO",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GrisFactura
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DatoFactura("Usuario", nombreUsuario)
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    HorizontalDivider(color = Color(0xFFE0E0E0))
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "DATOS DE LA RESERVA",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GrisFactura
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    DatoFactura("Cancha", reserva.nombreCancha)
-                    DatoFactura("Fecha", reserva.fechaReserva)
-                    DatoFactura(
-                        "Horario",
-                        "${reserva.horaInicio} - ${reserva.horaFin}"
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    HorizontalDivider(color = Color(0xFFE0E0E0))
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "INFORMACIÓN DEL PAGO",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = GrisFactura
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    DatoFactura("Método", metodo)
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Surface(
+                    Box(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFF4F6F8)
+                        contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp)
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = GrisCaja
                         ) {
                             Text(
-                                text = if (pagoAprobado) {
-                                    "TOTAL PAGADO"
-                                } else {
-                                    "TOTAL POR PAGAR"
-                                },
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = GrisFactura
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text(
-                                text = formatoMoneda.format(reserva.montoFinal),
-                                fontSize = 25.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = VerdeFactura
+                                text = "N.º ${reserva.numeroFactura}",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VerdeOscuro,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
                     }
 
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = Borde)
                     Spacer(modifier = Modifier.height(14.dp))
+
+                    SeccionFactura("DATOS DEL USUARIO")
+                    Spacer(modifier = Modifier.height(6.dp))
+                    DatoFactura("Usuario", nombreUsuario)
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider(color = Borde)
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    SeccionFactura("DATOS DE LA RESERVA")
+                    Spacer(modifier = Modifier.height(6.dp))
+                    DatoFactura("Cancha", reserva.nombreCancha)
+                    DatoFactura("Fecha", reserva.fechaReserva)
+                    DatoFactura("Horario", "${reserva.horaInicio} - ${reserva.horaFin}")
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider(color = Borde)
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    SeccionFactura("INFORMACIÓN DEL PAGO")
+                    Spacer(modifier = Modifier.height(6.dp))
+                    DatoFactura("Método", metodo)
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // CAJA DEL TOTAL (estilo .tarifas-box de la web)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(GrisCaja)
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Text(
+                            text = if (pagoAprobado) "TOTAL PAGADO" else "TOTAL POR PAGAR",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextoSecundario
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = formatoMoneda.format(reserva.montoFinal),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = VerdeOscuro
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
                         text = mensajePago,
-                        fontSize = 12.sp,
-                        color = GrisFactura
+                        fontSize = 12.5.sp,
+                        color = TextoSecundario,
+                        lineHeight = 18.sp
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(9.dp),
-                        color = if (pagoAprobado) {
-                            Color(0xFFE8F5E9)
-                        } else {
-                            Color(0xFFFFF8E1)
-                        }
+                    // ESTADO DE CONFIRMACIÓN (estilo .alerta / .pill-estado de la web)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (pagoAprobado) VerdeSuave else PendienteFondo)
+                            .padding(vertical = 12.dp, horizontal = 14.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = if (pagoAprobado) {
@@ -256,14 +218,9 @@ fun FacturaScreen(
                             } else {
                                 "PAGO PENDIENTE DE CONFIRMACIÓN"
                             },
-                            modifier = Modifier.padding(12.dp),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (pagoAprobado) {
-                                Color(0xFF168447)
-                            } else {
-                                Color(0xFFE69B00)
-                            },
+                            color = if (pagoAprobado) VerdeTexto else PendienteTexto,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -272,20 +229,22 @@ fun FacturaScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // BOTÓN SIEMPRE VISIBLE
+            // BOTÓN VOLVER
             Button(
                 onClick = onVolver,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(9.dp),
+                    .height(48.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = VerdeFactura
+                    containerColor = VerdeOscuro,
+                    contentColor = Blanco
                 )
             ) {
                 Text(
                     text = "Volver a mis reservas",
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp
                 )
             }
         }
@@ -293,27 +252,38 @@ fun FacturaScreen(
 }
 
 @Composable
+private fun SeccionFactura(titulo: String) {
+    Text(
+        text = titulo,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        color = TextoSecundario,
+        letterSpacing = 0.5.sp
+    )
+}
+
+@Composable
 private fun DatoFactura(
     etiqueta: String,
     valor: String
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = etiqueta,
-            fontSize = 11.sp,
-            color = GrisFactura,
-            fontWeight = FontWeight.Medium
+            fontSize = 12.5.sp,
+            color = TextoSecundario
         )
-
         Text(
             text = valor,
-            fontSize = 14.sp,
-            color = Color(0xFF333333),
-            fontWeight = FontWeight.Medium
+            fontSize = 13.5.sp,
+            color = TextoPrincipal,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }

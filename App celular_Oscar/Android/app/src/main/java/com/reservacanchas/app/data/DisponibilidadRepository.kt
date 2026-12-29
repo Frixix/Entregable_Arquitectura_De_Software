@@ -1,4 +1,3 @@
-
 package com.reservacanchas.app.data
 
 import com.reservacanchas.app.models.ReservaOcupacion
@@ -6,7 +5,6 @@ import com.reservacanchas.app.models.ReservaOcupacion
 object DisponibilidadRepository {
 
     fun obtenerReservasPrueba(): List<ReservaOcupacion> {
-
         return ReservaRepository.obtenerReservasPrueba().map { reserva ->
             ReservaOcupacion(
                 idCancha = reserva.idCancha,
@@ -22,7 +20,6 @@ object DisponibilidadRepository {
         idHorario: Int,
         fecha: String
     ): Boolean {
-
         return obtenerReservasPrueba().any { reserva ->
             reserva.idCancha == idCancha &&
                     reserva.idHorario == idHorario &&

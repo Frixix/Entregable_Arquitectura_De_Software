@@ -1,8 +1,8 @@
-
 package com.reservacanchas.app.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,62 +28,57 @@ fun PaymentScreen(
     onPagoFinalizado: (Reserva) -> Unit,
     onVolver: () -> Unit
 ) {
-    var metodoPago by remember {
-        mutableStateOf("TARJETA")
-    }
+    var metodoPago by remember { mutableStateOf("TARJETA") }
+    var mensaje by remember { mutableStateOf("") }
 
-    var mensaje by remember {
-        mutableStateOf("")
-    }
-
-    val formatoMoneda = NumberFormat.getCurrencyInstance(
-        Locale("es", "CO")
-    ).apply {
+    val formatoMoneda = NumberFormat.getCurrencyInstance(Locale("es", "CO")).apply {
         maximumFractionDigits = 0
     }
 
     val metodos = listOf(
-        "TARJETA" to "💳 Tarjeta de crédito o débito",
-        "TRANSFERENCIA" to "🏦 Transferencia bancaria",
-        "EFECTIVO" to "💵 Pago en efectivo"
+        "TARJETA" to "💳  Tarjeta de crédito o débito",
+        "TRANSFERENCIA" to "🏦  Transferencia bancaria",
+        "EFECTIVO" to "💵  Pago en efectivo"
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoGeneral)
+            .background(FondoApp)
     ) {
-
-        // ENCABEZADO INSTITUCIONAL
-        Column(
+        // ENCABEZADO OSCURO (estilo Sidebar de la versión web)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(VerdePrincipal)
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .background(VerdeSidebar)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "🏟️ SIRCD",
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold,
-                color = Blanco
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(VerdeOscuro),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "💳", fontSize = 22.sp)
+            }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Text(
-                text = "Pasarela de pagos",
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                color = Blanco
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "Sistema de pagos simulado SIRCD",
-                fontSize = 12.sp,
-                color = Blanco.copy(alpha = 0.9f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Pasarela de pagos",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blanco
+                )
+                Text(
+                    text = "Sistema de pagos simulado SIRCD",
+                    fontSize = 12.sp,
+                    color = Blanco.copy(alpha = 0.72f)
+                )
+            }
         }
 
         Column(
@@ -91,66 +87,50 @@ fun PaymentScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-
             // RESUMEN DE LA RESERVA
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Blanco
-                ),
-                border = BorderStroke(1.dp, BordeSuave),
-                elevation = CardDefaults.cardElevation(2.dp)
+                shape = RoundedCornerShape(14.dp),
+                color = Blanco,
+                border = BorderStroke(1.dp, Borde),
+                shadowElevation = 1.dp
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "🏟️ Resumen de la reserva",
-                        fontSize = 17.sp,
+                        text = "Resumen de la reserva",
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = VerdePrincipal
+                        color = TextoPrincipal
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     DatoPago("Cancha", reserva.nombreCancha)
                     DatoPago("Fecha", reserva.fechaReserva)
-                    DatoPago(
-                        "Horario",
-                        "${reserva.horaInicio} - ${reserva.horaFin}"
-                    )
+                    DatoPago("Horario", "${reserva.horaInicio} - ${reserva.horaFin}")
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    HorizontalDivider(color = BordeSuave)
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        color = FondoGeneral
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(GrisCaja)
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp)
-                        ) {
-                            Text(
-                                text = "TOTAL A PAGAR",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextoSecundario
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text(
-                                text = formatoMoneda.format(reserva.montoFinal),
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = VerdePrincipal
-                            )
-                        }
+                        Text(
+                            text = "TOTAL A PAGAR",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextoSecundario
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = formatoMoneda.format(reserva.montoFinal),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = VerdeOscuro
+                        )
                     }
                 }
             }
@@ -159,40 +139,36 @@ fun PaymentScreen(
 
             Text(
                 text = "Selecciona el método de pago",
-                fontSize = 17.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextoPrincipal
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             // MÉTODOS DE PAGO
             metodos.forEach { (valor, texto) ->
-
                 val seleccionado = metodoPago == valor
 
-                Card(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (seleccionado) {
-                            EstadoDisponible.copy(alpha = 0.10f)
-                        } else {
-                            Blanco
-                        }
-                    ),
+                        .padding(vertical = 5.dp)
+                        .clickable {
+                            metodoPago = valor
+                            mensaje = ""
+                        },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (seleccionado) VerdeSuave else Blanco,
                     border = BorderStroke(
-                        1.dp,
-                        if (seleccionado) VerdePrincipal else BordeSuave
-                    ),
-                    elevation = CardDefaults.cardElevation(1.dp)
+                        width = if (seleccionado) 1.5.dp else 1.dp,
+                        color = if (seleccionado) VerdeOscuro else Borde
+                    )
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -202,47 +178,42 @@ fun PaymentScreen(
                                 mensaje = ""
                             },
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = VerdePrincipal
+                                selectedColor = VerdeOscuro,
+                                unselectedColor = TextoSecundario
                             )
                         )
 
                         Text(
                             text = texto,
-                            fontSize = 13.sp,
-                            fontWeight = if (seleccionado) {
-                                FontWeight.SemiBold
-                            } else {
-                                FontWeight.Normal
-                            },
-                            color = TextoPrincipal,
+                            fontSize = 13.5.sp,
+                            fontWeight = if (seleccionado) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (seleccionado) VerdeOscuro else TextoPrincipal,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(start = 8.dp)
+                                .padding(start = 6.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
             // INFORMACIÓN DE TRANSFERENCIA
             if (metodoPago == "TRANSFERENCIA") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    color = EstadoDisponible.copy(alpha = 0.10f)
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(VerdeSuave)
+                        .padding(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp)
-                    ) {
+                    Column {
                         Text(
                             text = "Datos de transferencia",
                             fontWeight = FontWeight.Bold,
-                            color = VerdePrincipal
+                            fontSize = 13.sp,
+                            color = VerdeTexto
                         )
-
-                        Spacer(modifier = Modifier.height(5.dp))
-
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Cuenta de prueba: 000-1234-5678",
                             fontSize = 13.sp,
@@ -254,43 +225,50 @@ fun PaymentScreen(
 
             // INFORMACIÓN DE EFECTIVO
             if (metodoPago == "EFECTIVO") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    color = EstadoPendiente.copy(alpha = 0.12f)
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(PendienteFondo)
+                        .padding(14.dp)
                 ) {
                     Text(
                         text = "El pago deberá realizarse en la ventanilla autorizada.",
-                        modifier = Modifier.padding(14.dp),
-                        color = TextoPrincipal,
-                        fontSize = 13.sp
+                        color = PendienteTexto,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
 
             if (mensaje.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = mensaje,
-                    color = EstadoOcupado,
-                    fontSize = 13.sp
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(RojoSuave)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = mensaje,
+                        color = Rojo,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // PROCESAR PAGO
+            // BOTÓN PROCESAR PAGO
             Button(
                 onClick = {
                     val resultado = ReservaRepository.registrarPago(
                         idReserva = reserva.idReserva,
                         metodoPago = metodoPago,
-                        estadoPago = if (metodoPago == "EFECTIVO") {
-                            "PENDIENTE"
-                        } else {
-                            "APROBADO"
-                        }
+                        estadoPago = if (metodoPago == "EFECTIVO") "PENDIENTE" else "APROBADO"
                     )
 
                     if (resultado != null) {
@@ -302,40 +280,47 @@ fun PaymentScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = VerdePrincipal
+                    containerColor = VerdeOscuro,
+                    contentColor = Blanco
                 )
             ) {
                 Text(
                     text = "Procesar pago",
-                    fontWeight = FontWeight.Bold,
-                    color = Blanco
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(9.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedButton(
-                onClick = onVolver,
+            // BOTÓN VOLVER
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp),
-                shape = RoundedCornerShape(6.dp),
-                border = BorderStroke(1.dp, VerdePrincipal),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = VerdePrincipal
-                )
+                shape = RoundedCornerShape(10.dp),
+                color = GrisCaja,
+                border = BorderStroke(1.dp, Borde),
+                onClick = onVolver
             ) {
-                Text("Volver a mis reservas")
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Volver a mis reservas",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = TextoPrincipal
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = "Los pagos de esta versión son simulados.",
                 modifier = Modifier.fillMaxWidth(),
-                fontSize = 11.sp,
+                fontSize = 11.5.sp,
                 color = TextoSecundario,
                 textAlign = TextAlign.Center
             )
@@ -348,22 +333,23 @@ private fun DatoPago(
     etiqueta: String,
     valor: String
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = etiqueta,
-            fontSize = 11.sp,
+            fontSize = 12.5.sp,
             color = TextoSecundario
         )
-
         Text(
             text = valor,
-            fontSize = 14.sp,
+            fontSize = 13.5.sp,
             color = TextoPrincipal,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.SemiBold
         )
     }
 }

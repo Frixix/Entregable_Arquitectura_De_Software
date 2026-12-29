@@ -1,10 +1,6 @@
-
-
-
-
-
 package com.reservacanchas.app.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,22 +10,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reservacanchas.app.data.CanchaRepository
-import com.reservacanchas.app.data.HorarioRepository
 import com.reservacanchas.app.data.DisponibilidadRepository
+import com.reservacanchas.app.data.HorarioRepository
+import com.reservacanchas.app.ui.theme.*
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
-
-private val VerdeSIRCD = Color(0xFF2C5F2D)
-private val FondoSIRCD = Color(0xFFF4F6F8)
-private val AzulSIRCD = Color(0xFF183B56)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,25 +33,12 @@ fun DisponibilidadScreen(
     val canchas = CanchaRepository.obtenerCanchasPrueba()
     val horarios = HorarioRepository.obtenerHorariosPrueba()
 
-    var canchaSeleccionadaId by remember {
-        mutableIntStateOf(1)
-    }
+    var canchaSeleccionadaId by remember { mutableIntStateOf(1) }
+    var horarioSeleccionadoId by remember { mutableIntStateOf(0) }
+    var mensajeSeleccion by remember { mutableStateOf("") }
+    var menuAbierto by remember { mutableStateOf(false) }
+    var mostrarCalendario by remember { mutableStateOf(false) }
 
-    var horarioSeleccionadoId by remember {
-        mutableIntStateOf(0)
-    }
-
-    var mensajeSeleccion by remember {
-        mutableStateOf("")
-    }
-
-    var menuAbierto by remember {
-        mutableStateOf(false)
-    }
-
-    var mostrarCalendario by remember {
-        mutableStateOf(false)
-    }
     var fechaSeleccionada by remember {
         mutableStateOf(
             SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
@@ -89,102 +69,111 @@ fun DisponibilidadScreen(
         fechaSeleccionada
     }
 
-    val canchaSeleccionada = canchas.find {
-        it.idCancha == canchaSeleccionadaId
-    }
-
-    val horariosCancha = horarios.filter {
-        it.idCancha == canchaSeleccionadaId && it.activo
-    }
+    val canchaSeleccionada = canchas.find { it.idCancha == canchaSeleccionadaId }
+    val horariosCancha = horarios.filter { it.idCancha == canchaSeleccionadaId && it.activo }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoSIRCD)
+            .background(FondoApp)
     ) {
-
-        // ENCABEZADO INSTITUCIONAL
-
-        Column(
+        // ENCABEZADO OSCURO (estilo Sidebar de la versión web)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(VerdeSIRCD)
-                .padding(horizontal = 20.dp, vertical = 20.dp)
+                .background(VerdeSidebar)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "🏟️ SIRCD",
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(VerdeOscuro),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "📅", fontSize = 22.sp)
+            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Text(
-                text = "Consultar disponibilidad",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-            Spacer(modifier = Modifier.height(5.dp))
-
-            Text(
-                text = "Encuentra el horario ideal para tu deporte.",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.9f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Consultar disponibilidad",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blanco
+                )
+                Text(
+                    text = "Encuentra el horario ideal para tu deporte",
+                    fontSize = 12.sp,
+                    color = Blanco.copy(alpha = 0.72f)
+                )
+            }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-
             // SELECTOR DE CANCHA
-
             Text(
                 text = "Selecciona una cancha",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = AzulSIRCD
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextoPrincipal
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Box {
-                OutlinedButton(
-                    onClick = { menuAbierto = true },
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = VerdeSIRCD
-                    )
+                    color = Blanco,
+                    border = BorderStroke(1.dp, Borde),
+                    onClick = { menuAbierto = true }
                 ) {
-                    Text(
-                        text = canchaSeleccionada?.nombre
-                            ?: "Seleccionar cancha"
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = canchaSeleccionada?.nombre ?: "Seleccionar cancha",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = VerdeOscuro
+                        )
+                        Text(
+                            text = "▾",
+                            fontSize = 16.sp,
+                            color = TextoSecundario
+                        )
+                    }
                 }
 
                 DropdownMenu(
                     expanded = menuAbierto,
-                    onDismissRequest = { menuAbierto = false }
+                    onDismissRequest = { menuAbierto = false },
+                    modifier = Modifier.background(Blanco)
                 ) {
                     canchas.forEach { cancha ->
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text(cancha.nombre)
+                                    Text(
+                                        text = cancha.nombre,
+                                        color = TextoPrincipal,
+                                        fontWeight = FontWeight.Medium
+                                    )
                                     Text(
                                         text = cancha.estado,
                                         fontSize = 11.sp,
-                                        color = if (cancha.estado == "DISPONIBLE") {
-                                            Color(0xFF168447)
-                                        } else {
-                                            Color(0xFFC62828)
-                                        }
+                                        color = if (cancha.estado == "DISPONIBLE") VerdeTexto else Rojo
                                     )
                                 }
                             },
@@ -203,159 +192,175 @@ fun DisponibilidadScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // INFORMACIÓN DE LA CANCHA
-
             canchaSeleccionada?.let { cancha ->
-                Card(
+                val esVoleibol = cancha.deporte.contains("volei", ignoreCase = true)
+                val disponible = cancha.estado == "DISPONIBLE"
+
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White
-                    ),
-                    elevation = CardDefaults.cardElevation(3.dp)
+                    color = Blanco,
+                    border = BorderStroke(1.dp, Borde),
+                    shadowElevation = 1.dp
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = "🏟️ ${cancha.nombre}",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = VerdeSIRCD
-                        )
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (esVoleibol) AzulSuave else VerdeSuave),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(text = if (esVoleibol) "🏐" else "⚽", fontSize = 22.sp)
+                            }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
 
-                        Text(
-                            text = "Deporte: ${cancha.deporte}",
-                            fontSize = 13.sp,
-                            color = Color.DarkGray
-                        )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = cancha.nombre,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextoPrincipal
+                                )
+                                Text(
+                                    text = cancha.deporte,
+                                    fontSize = 12.5.sp,
+                                    color = TextoSecundario
+                                )
+                            }
 
-                        Spacer(modifier = Modifier.height(7.dp))
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (disponible) VerdeSuave else RojoSuave
+                            ) {
+                                Text(
+                                    text = if (disponible) "Disponible" else "Mantenimiento",
+                                    color = if (disponible) VerdeTexto else Rojo,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
 
-                        Text(
-                            text = "Tarifa por hora: ${
-                                formatoMoneda.format(cancha.tarifa)
-                            }",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = VerdeSIRCD
-                        )
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        HorizontalDivider(color = Color(0xFFE0E0E0))
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Text(
-                            text = "Restricciones",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AzulSIRCD
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = cancha.restricciones,
-                            fontSize = 12.sp,
-                            color = Color.Gray
-                        )
-
-                        if (cancha.estado != "DISPONIBLE") {
-                            Spacer(modifier = Modifier.height(10.dp))
-
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(GrisCaja)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = "CANCHA EN MANTENIMIENTO",
-                                fontSize = 12.sp,
+                                text = "Tarifa por hora",
+                                fontSize = 12.5.sp,
+                                color = TextoSecundario
+                            )
+                            Text(
+                                text = formatoMoneda.format(cancha.tarifa),
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFC62828)
+                                color = VerdeOscuro
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Text(
+                            text = "ℹ ${cancha.restricciones}",
+                            fontSize = 12.sp,
+                            color = TextoSecundario,
+                            lineHeight = 16.sp
+                        )
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // FECHA
-
+            // SELECTOR DE FECHA
             Text(
                 text = "Selecciona una fecha",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = AzulSIRCD
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextoPrincipal
             )
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            OutlinedButton(
-                onClick = { mostrarCalendario = true },
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = VerdeSIRCD
-                )
+                color = Blanco,
+                border = BorderStroke(1.dp, Borde),
+                onClick = { mostrarCalendario = true }
             ) {
-                Text("📅  $fechaMostrar")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "📅  $fechaMostrar",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VerdeOscuro
+                    )
+                    Text(
+                        text = "Cambiar",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextoSecundario
+                    )
+                }
             }
 
             if (mostrarCalendario) {
-                val calendario = Calendar.getInstance(
-                    TimeZone.getTimeZone("UTC")
-                )
-
+                val calendario = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
                 try {
                     calendario.time = formatoFecha.parse(fechaSeleccionada)!!
-                } catch (e: Exception) {
-                    // Mantiene la fecha actual seleccionada.
-                }
+                } catch (_: Exception) { }
 
                 val datePickerState = rememberDatePickerState(
                     initialSelectedDateMillis = calendario.timeInMillis
                 )
 
                 DatePickerDialog(
-                    onDismissRequest = {
-                        mostrarCalendario = false
-                    },
+                    onDismissRequest = { mostrarCalendario = false },
                     confirmButton = {
                         TextButton(
                             onClick = {
                                 datePickerState.selectedDateMillis?.let {
-                                    val seleccionada = Calendar.getInstance(
-                                        TimeZone.getTimeZone("UTC")
-                                    )
+                                    val seleccionada = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
                                     seleccionada.timeInMillis = it
-
-                                    fechaSeleccionada = formatoFecha.format(
-                                        seleccionada.time
-                                    )
-
+                                    fechaSeleccionada = formatoFecha.format(seleccionada.time)
                                     horarioSeleccionadoId = 0
                                     mensajeSeleccion = ""
                                 }
-
                                 mostrarCalendario = false
                             }
                         ) {
-                            Text("Aceptar", color = VerdeSIRCD)
+                            Text("Aceptar", color = VerdeOscuro, fontWeight = FontWeight.SemiBold)
                         }
                     },
                     dismissButton = {
-                        TextButton(
-                            onClick = { mostrarCalendario = false }
-                        ) {
-                            Text("Cancelar", color = VerdeSIRCD)
+                        TextButton(onClick = { mostrarCalendario = false }) {
+                            Text("Cancelar", color = TextoSecundario)
                         }
                     }
                 ) {
                     DatePicker(
                         state = datePickerState,
                         colors = DatePickerDefaults.colors(
-                            selectedDayContainerColor = VerdeSIRCD,
-                            todayDateBorderColor = VerdeSIRCD
+                            selectedDayContainerColor = VerdeOscuro,
+                            todayDateBorderColor = VerdeOscuro
                         )
                     )
                 }
@@ -363,13 +368,12 @@ fun DisponibilidadScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // HORARIOS
-
+            // HORARIOS DISPONIBLES
             Text(
                 text = "Horarios disponibles",
-                fontSize = 17.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = AzulSIRCD
+                color = TextoPrincipal
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -382,29 +386,38 @@ fun DisponibilidadScreen(
                     items = horariosCancha,
                     key = { it.idHorario }
                 ) { horario ->
-
                     val ocupado = DisponibilidadRepository.estaOcupado(
                         canchaSeleccionadaId,
                         horario.idHorario,
                         fechaSeleccionada
                     )
+                    val seleccionado = horarioSeleccionadoId == horario.idHorario
 
-                    val seleccionado =
-                        horarioSeleccionadoId == horario.idHorario
-
-                    val colorFondo = when {
-                        ocupado -> Color(0xFFFFEBEE)
-                        seleccionado -> Color(0xFFE8F5E9)
-                        else -> Color.White
+                    val fondoCard = when {
+                        ocupado -> RojoSuave.copy(alpha = 0.55f)
+                        seleccionado -> VerdeSuave
+                        else -> Blanco
                     }
 
-                    val colorEstado = when {
-                        ocupado -> Color(0xFFC62828)
-                        seleccionado -> VerdeSIRCD
-                        else -> Color(0xFF168447)
+                    val bordeCard = when {
+                        ocupado -> RojoBorde
+                        seleccionado -> VerdeOscuro
+                        else -> Borde
                     }
 
-                    Card(
+                    val fondoPill = when {
+                        ocupado -> RojoSuave
+                        seleccionado -> VerdeOscuro
+                        else -> VerdeSuave
+                    }
+
+                    val textoPill = when {
+                        ocupado -> Rojo
+                        seleccionado -> Blanco
+                        else -> VerdeTexto
+                    }
+
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             if (!ocupado) {
@@ -413,36 +426,40 @@ fun DisponibilidadScreen(
                             }
                         },
                         enabled = !ocupado,
-                        shape = RoundedCornerShape(11.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = colorFondo
-                        ),
-                        elevation = CardDefaults.cardElevation(2.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        color = fondoCard,
+                        border = BorderStroke(if (seleccionado) 1.5.dp else 1.dp, bordeCard)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 15.dp, vertical = 16.dp),
+                                .padding(horizontal = 15.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "🕒 ${horario.horaInicio} - ${horario.horaFin}",
+                                text = "🕒  ${horario.horaInicio} - ${horario.horaFin}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFF333333)
+                                color = if (ocupado) TextoSecundario else TextoPrincipal
                             )
 
-                            Text(
-                                text = when {
-                                    ocupado -> "OCUPADO"
-                                    seleccionado -> "SELECCIONADO"
-                                    else -> "DISPONIBLE"
-                                },
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colorEstado
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = fondoPill
+                            ) {
+                                Text(
+                                    text = when {
+                                        ocupado -> "Ocupado"
+                                        seleccionado -> "Seleccionado"
+                                        else -> "Disponible"
+                                    },
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = textoPill,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -451,26 +468,36 @@ fun DisponibilidadScreen(
                     item {
                         Text(
                             text = "No hay horarios registrados para esta cancha.",
-                            color = Color.Gray,
-                            fontSize = 13.sp
+                            color = TextoSecundario,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(vertical = 8.dp)
                         )
                     }
                 }
             }
 
-            // VALIDACIÓN
-
+            // ALERTA DE VALIDACIÓN
             if (mensajeSeleccion.isNotEmpty()) {
-                Text(
-                    text = mensajeSeleccion,
-                    color = Color(0xFFC62828),
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(vertical = 6.dp)
-                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(RojoSuave)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = mensajeSeleccion,
+                        color = Rojo,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
 
-            // BOTÓN CONTINUAR
+            Spacer(modifier = Modifier.height(10.dp))
 
+            // BOTÓN CONTINUAR
             Button(
                 onClick = {
                     if (canchaSeleccionada?.estado != "DISPONIBLE") {
@@ -488,30 +515,39 @@ fun DisponibilidadScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(9.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = VerdeSIRCD
+                    containerColor = VerdeOscuro,
+                    contentColor = Blanco
                 )
             ) {
                 Text(
-                    "Continuar con la reserva",
-                    fontWeight = FontWeight.Bold
+                    text = "Continuar con la reserva",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(7.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedButton(
-                onClick = onVolver,
+            // BOTÓN VOLVER
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
-                shape = RoundedCornerShape(9.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = VerdeSIRCD
-                )
+                shape = RoundedCornerShape(10.dp),
+                color = GrisCaja,
+                border = BorderStroke(1.dp, Borde),
+                onClick = onVolver
             ) {
-                Text("Volver al inicio")
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Volver al inicio",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = TextoPrincipal
+                    )
+                }
             }
         }
     }

@@ -1,7 +1,6 @@
-
 package com.reservacanchas.app.screens
 
-import com.reservacanchas.app.models.Usuario
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,16 +11,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val VerdePerfil = Color(0xFF2C5F2D)
-private val VerdeClaroPerfil = Color(0xFF97BC62)
-private val FondoPerfil = Color(0xFFF4F6F8)
-private val GrisPerfil = Color(0xFF666666)
-private val TextoPerfil = Color(0xFF333333)
+import com.reservacanchas.app.models.Usuario
+import com.reservacanchas.app.ui.theme.*
 
 @Composable
 fun MiPerfilScreen(
@@ -40,37 +35,41 @@ fun MiPerfilScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoPerfil)
+            .background(FondoApp)
     ) {
-
-        // ENCABEZADO
-        Column(
+        // ENCABEZADO OSCURO (estilo Sidebar de la versión web)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(VerdePerfil)
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .background(VerdeSidebar)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "🏟️ SIRCD",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(VerdeOscuro),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "👤", fontSize = 22.sp)
+            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Text(
-                text = "Mi perfil",
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-
-            Text(
-                text = "Consulta tu información personal",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.9f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Mi perfil",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blanco
+                )
+                Text(
+                    text = "Consulta tu información personal",
+                    fontSize = 12.sp,
+                    color = Blanco.copy(alpha = 0.72f)
+                )
+            }
         }
 
         Column(
@@ -78,16 +77,15 @@ fun MiPerfilScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-
-            Card(
+            // TARJETA DE PERFIL
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White
-                ),
-                elevation = CardDefaults.cardElevation(3.dp)
+                shape = RoundedCornerShape(14.dp),
+                color = Blanco,
+                border = BorderStroke(1.dp, Borde),
+                shadowElevation = 1.dp
             ) {
                 Column(
                     modifier = Modifier
@@ -96,21 +94,18 @@ fun MiPerfilScreen(
                         .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-
                     // AVATAR
                     Surface(
                         modifier = Modifier.size(76.dp),
                         shape = CircleShape,
-                        color = VerdePerfil
+                        color = VerdeOscuro
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = iniciales.ifEmpty { "U" },
                                 fontSize = 27.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = Blanco
                             )
                         }
                     }
@@ -121,113 +116,123 @@ fun MiPerfilScreen(
                         text = usuario.nombreCompleto,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextoPerfil
+                        color = TextoPrincipal
                     )
 
-                    Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    Text(
-                        text = usuario.tipoUsuario,
-                        fontSize = 13.sp,
-                        color = GrisPerfil
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = GrisCaja
+                    ) {
+                        Text(
+                            text = usuario.tipoUsuario,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextoSecundario,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(18.dp))
-
-                    HorizontalDivider(
-                        color = Color(0xFFE0E0E0)
-                    )
-
+                    HorizontalDivider(color = Borde)
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = "Información personal",
                         modifier = Modifier.fillMaxWidth(),
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = VerdePerfil
+                        color = TextoPrincipal
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    DatoPerfil("🆔 Código", usuario.codigoUsuario ?: "No asignado")
+                    // CAJA DE DATOS (estilo .tarifas-box de la web)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(GrisCaja)
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        DatoPerfil("🆔 Código", usuario.codigoUsuario ?: "No asignado")
+                        HorizontalDivider(color = Borde, modifier = Modifier.padding(vertical = 4.dp))
+                        DatoPerfil("✉️ Correo electrónico", usuario.correo)
+                        HorizontalDivider(color = Borde, modifier = Modifier.padding(vertical = 4.dp))
+                        DatoPerfil("📞 Teléfono", usuario.telefono ?: "No registrado")
+                    }
 
-                    DatoPerfil("✉️ Correo electrónico", usuario.correo)
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    DatoPerfil("📞 Teléfono", usuario.telefono ?: "No registrado")
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "Estado de la cuenta",
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        fontSize = 12.sp,
-                        color = GrisPerfil
-                    )
-
-                    Spacer(modifier = Modifier.height(7.dp))
-
-                    Surface(
-                        modifier = Modifier.align(Alignment.Start),
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (usuario.activo) {
-                            Color(0xFFE8F5E9)
-                        } else {
-                            Color(0xFFFFEBEE)
-                        }
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (usuario.activo) "● ACTIVO" else "● INACTIVO",
-                            modifier = Modifier.padding(
-                                horizontal = 12.dp,
-                                vertical = 8.dp
-                            ),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (usuario.activo) {
-                                Color(0xFF168447)
-                            } else {
-                                Color(0xFFC62828)
-                            }
+                            text = "Estado de la cuenta",
+                            fontSize = 13.sp,
+                            color = TextoSecundario
                         )
+
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (usuario.activo) VerdeSuave else RojoSuave
+                        ) {
+                            Text(
+                                text = if (usuario.activo) "● Activo" else "● Inactivo",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (usuario.activo) VerdeTexto else Rojo
+                            )
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            // BOTÓN VOLVER AL INICIO
             Button(
                 onClick = onVolver,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = VerdePerfil
+                    containerColor = VerdeOscuro,
+                    contentColor = Blanco
                 )
             ) {
                 Text(
                     text = "Volver al inicio",
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp
                 )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
-                onClick = onCerrarSesion,
+            // BOTÓN CERRAR SESIÓN (estilo web)
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(6.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFC53030)
-                )
+                shape = RoundedCornerShape(10.dp),
+                color = RojoSuave,
+                border = BorderStroke(1.dp, RojoBorde),
+                onClick = onCerrarSesion
             ) {
-                Text(
-                    text = "Cerrar sesión",
-                    fontWeight = FontWeight.Bold
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Cerrar sesión",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = Rojo
+                    )
+                }
             }
         }
     }
@@ -241,21 +246,19 @@ private fun DatoPerfil(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(vertical = 6.dp)
     ) {
         Text(
             text = etiqueta,
-            fontSize = 12.sp,
-            color = GrisPerfil
+            fontSize = 11.5.sp,
+            color = TextoSecundario
         )
-
-        Spacer(modifier = Modifier.height(5.dp))
-
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = valor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = TextoPerfil
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = TextoPrincipal
         )
     }
 }

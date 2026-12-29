@@ -1,4 +1,3 @@
-
 package com.reservacanchas.app.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -6,10 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -20,51 +23,52 @@ import java.util.Locale
 
 @Composable
 fun CanchasScreen(onVolver: () -> Unit) {
-
     val canchas = CanchaRepository.obtenerCanchasPrueba()
+    val totalDisponibles = canchas.count { it.estado == "DISPONIBLE" }
+    val totalMantenimiento = canchas.count { it.estado != "DISPONIBLE" }
 
-    val formatoMoneda = NumberFormat.getCurrencyInstance(
-        Locale("es", "CO")
-    ).apply {
+    val formatoMoneda = NumberFormat.getCurrencyInstance(Locale("es", "CO")).apply {
         maximumFractionDigits = 0
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoGeneral)
+            .background(FondoApp)
     ) {
-
-        // ENCABEZADO INSTITUCIONAL
-        Column(
+        // ENCABEZADO OSCURO (estilo Sidebar de la versión web)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(VerdePrincipal)
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .background(VerdeSidebar)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "🏟️ SIRCD",
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold,
-                color = Blanco
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(VerdeOscuro),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "⚽", fontSize = 22.sp)
+            }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            Text(
-                text = "Consultar canchas",
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold,
-                color = Blanco
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "Conoce nuestros escenarios deportivos",
-                fontSize = 12.sp,
-                color = Blanco.copy(alpha = 0.9f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Escenarios deportivos",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blanco
+                )
+                Text(
+                    text = "Disponibilidad de las canchas en tiempo real",
+                    fontSize = 12.sp,
+                    color = Blanco.copy(alpha = 0.72f)
+                )
+            }
         }
 
         Column(
@@ -72,134 +76,186 @@ fun CanchasScreen(onVolver: () -> Unit) {
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
+            // BADGE DE CONEXIÓN (estilo .badge-bd de la web)
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = VerdeSuave,
+                modifier = Modifier.padding(bottom = 14.dp)
+            ) {
+                Text(
+                    text = "• Conectado a la base de datos (sircd)",
+                    color = VerdeTexto,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
 
-            Text(
-                text = "Escenarios disponibles",
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextoPrincipal
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
+            // FILA DE KPIs (estilo .kpi-grid de la web)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                KpiMiniCard(
+                    modifier = Modifier.weight(1f),
+                    titulo = "Disponible",
+                    valor = totalDisponibles.toString(),
+                    colorAcento = VerdeTexto
+                )
+                KpiMiniCard(
+                    modifier = Modifier.weight(1f),
+                    titulo = "Mantenimiento",
+                    valor = totalMantenimiento.toString(),
+                    colorAcento = Rojo
+                )
+            }
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(
                     items = canchas,
                     key = { it.idCancha }
                 ) { cancha ->
-
                     val disponible = cancha.estado == "DISPONIBLE"
+                    val esVoleibol = cancha.deporte.contains("volei", ignoreCase = true)
+                    val iconoFondo = if (esVoleibol) AzulSuave else VerdeSuave
+                    val iconoEmoji = if (esVoleibol) "🏐" else "⚽"
 
-                    Card(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Blanco
-                        ),
-                        border = BorderStroke(1.dp, BordeSuave),
-                        elevation = CardDefaults.cardElevation(2.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        color = Blanco,
+                        border = BorderStroke(1.dp, Borde),
+                        shadowElevation = 1.dp
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-
-                            Text(
-                                text = "🏟️ ${cancha.nombre}",
-                                fontSize = 17.sp,
-                                color = VerdePrincipal,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Text(
-                                text = "DEPORTE",
-                                fontSize = 11.sp,
-                                color = TextoSecundario,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            Spacer(modifier = Modifier.height(3.dp))
-
-                            Text(
-                                text = cancha.deporte,
-                                fontSize = 14.sp,
-                                color = TextoPrincipal,
-                                fontWeight = FontWeight.Medium
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Text(
-                                text = "TARIFA POR HORA",
-                                fontSize = 11.sp,
-                                color = TextoSecundario,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            Spacer(modifier = Modifier.height(3.dp))
-
-                            Text(
-                                text = formatoMoneda.format(cancha.tarifa),
-                                fontSize = 18.sp,
-                                color = VerdePrincipal,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (disponible) {
-                                    EstadoDisponible.copy(alpha = 0.12f)
-                                } else {
-                                    EstadoOcupado.copy(alpha = 0.12f)
-                                }
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            // CABECERA DE LA CANCHA (.cancha-header)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = if (disponible) {
-                                        "● DISPONIBLE"
-                                    } else {
-                                        "● NO DISPONIBLE"
-                                    },
-                                    modifier = Modifier.padding(
-                                        horizontal = 11.dp,
-                                        vertical = 7.dp
-                                    ),
-                                    color = if (disponible) {
-                                        EstadoDisponible
-                                    } else {
-                                        EstadoOcupado
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(iconoFondo),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = iconoEmoji, fontSize = 26.sp)
+                                }
+
+                                Spacer(modifier = Modifier.width(14.dp))
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = cancha.nombre,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextoPrincipal
+                                    )
+
+                                    Spacer(modifier = Modifier.height(6.dp))
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = if (disponible) VerdeSuave else RojoSuave
+                                        ) {
+                                            Text(
+                                                text = if (disponible) "● Disponible" else "● Mantenimiento",
+                                                color = if (disponible) VerdeTexto else Rojo,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+
+                                        Text(
+                                            text = cancha.deporte,
+                                            fontSize = 12.sp,
+                                            color = TextoSecundario
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            // CAJA DE TARIFAS (.tarifas-box)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(GrisCaja)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Institucional",
+                                        fontSize = 11.5.sp,
+                                        color = TextoSecundario
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "${formatoMoneda.format(cancha.tarifa * 0.5)} / h",
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextoPrincipal
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Externo",
+                                        fontSize = 11.5.sp,
+                                        color = TextoSecundario
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = "${formatoMoneda.format(cancha.tarifa)} / h",
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextoPrincipal
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
 
-                            HorizontalDivider(color = BordeSuave)
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
+                            // RESTRICCIONES (.cancha-nota)
                             Text(
-                                text = "Restricciones",
+                                text = "ℹ ${cancha.restricciones}",
                                 fontSize = 12.sp,
                                 color = TextoSecundario,
-                                fontWeight = FontWeight.SemiBold
+                                lineHeight = 17.sp
                             )
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                            Text(
-                                text = cancha.restricciones,
-                                fontSize = 12.sp,
-                                color = TextoPrincipal,
-                                lineHeight = 18.sp
-                            )
+                            // BOTÓN DE ESTADO (estilo .btn-principal / .btn-deshabilitado)
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(42.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (disponible) VerdeOscuro else DeshabilitadoFondo
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = if (disponible) "Disponible para reserva" else "No disponible",
+                                        color = if (disponible) Blanco else DeshabilitadoTexto,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.5.sp
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -215,24 +271,80 @@ fun CanchasScreen(onVolver: () -> Unit) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Button(
-                onClick = onVolver,
+            // BOTÓN VOLVER (estilo .btn-modal-secundario de la web)
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(6.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = VerdePrincipal
-                )
+                shape = RoundedCornerShape(10.dp),
+                color = GrisCaja,
+                border = BorderStroke(1.dp, Borde),
+                onClick = onVolver
             ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Volver al inicio",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = TextoPrincipal
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KpiMiniCard(
+    modifier: Modifier = Modifier,
+    titulo: String,
+    valor: String,
+    colorAcento: Color
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = Blanco,
+        border = BorderStroke(1.dp, Borde),
+        shadowElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(colorAcento)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Volver al inicio",
-                    fontWeight = FontWeight.Bold,
-                    color = Blanco
+                    text = titulo,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextoSecundario
                 )
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = valor,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextoPrincipal
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(colorAcento)
+            )
         }
     }
 }

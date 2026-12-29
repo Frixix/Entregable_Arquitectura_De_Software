@@ -1,36 +1,42 @@
-
 package com.reservacanchas.app.data
 
 import com.reservacanchas.app.models.Cancha
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 object CanchaRepository {
 
+    private val executor = Executors.newSingleThreadExecutor()
+
     fun obtenerCanchasPrueba(): List<Cancha> {
-        return listOf(
-            Cancha(
-                idCancha = 1,
-                nombre = "Cancha Multiple A",
-                deporte = "Microfutbol / Baloncesto",
-                tarifa = 35000.0,
-                estado = "DISPONIBLE",
-                restricciones = "Calzado deportivo limpio obligatorio; no ingreso de alimentos."
-            ),
-            Cancha(
-                idCancha = 2,
-                nombre = "Cancha Sintetica Norte",
-                deporte = "Futbol 5",
-                tarifa = 60000.0,
-                estado = "DISPONIBLE",
-                restricciones = "Guayos de multitaco permitidos; no taches metalicos."
-            ),
-            Cancha(
-                idCancha = 3,
-                nombre = "Coliseo Voleibol 1",
-                deporte = "Voleibol",
-                tarifa = 25000.0,
-                estado = "MANTENIMIENTO",
-                restricciones = "En revision de piso y malla; no disponible para reservas."
-            )
-        )
+        return try {
+            executor.submit(Callable<List<Cancha>> {
+                val res = UsuarioRepository.getJson("${UsuarioRepository.BASE_URL}canchas.php")
+                    ?: return@Callable emptyList()
+
+                if (!res.optBoolean("ok", false)) return@Callable emptyList()
+
+                val arr = res.optJSONArray("canchas") ?: return@Callable emptyList()
+                val lista = mutableListOf<Cancha>()
+
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    lista.add(
+                        Cancha(
+                            idCancha = obj.getInt("id_cancha"),
+                            nombre = obj.optString("nombre", ""),
+                            deporte = obj.optString("deporte", ""),
+                            tarifa = obj.optDouble("tarifa", 0.0),
+                            estado = obj.optString("estado", "DISPONIBLE"),
+                            restricciones = if (obj.isNull("restricciones")) "" else obj.optString("restricciones", "")
+                        )
+                    )
+                }
+                lista
+            }).get()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
     }
 }
