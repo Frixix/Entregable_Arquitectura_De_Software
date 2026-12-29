@@ -1,82 +1,81 @@
-# 🏟️ SIRCD - Sistema de Reserva de Canchas Deportivas
-## 📌 Módulo Web
+# 🏟️ CanchasCUN (SIRCD) — Sistema de Reserva de Canchas Deportivas
 
-### 📋 Descripción
-Este módulo corresponde a la **aplicación web** del sistema SIRCD, desarrollado en **PHP, HTML y CSS**. Permite a los usuarios registrarse, iniciar sesión, consultar la disponibilidad de las canchas deportivas, realizar reservas, cancelarlas, simular el pago con factura ficticia, visualizar sus reservas y al administrador gestionar todas las reservas del sistema.
+Plataforma web para la gestión y reserva de escenarios deportivos universitarios, estandarizada visual y funcionalmente con la aplicación de escritorio **CanchasCUN** (paleta verde institucional `#245728`, `#112215`, `#a3c96e`, barra lateral oscura y diseño basado en tarjetas).
 
-### 🛠️ Tecnologías utilizadas
-- **PHP**: Lógica del sistema y conexión a la base de datos (consultas preparadas y `password_hash`/`password_verify`)
-- **HTML5**: Estructura de las páginas
-- **CSS3**: Diseño y estilos centralizados con variables CSS
-- **MySQL**: Base de datos relacional
-- **XAMPP**: Servidor local para ejecutar Apache y MySQL
+---
 
-### 📂 Ruta recomendada del proyecto
+## ✨ Características Principales
+
+* **Autenticación Split-Screen:** Inicio de sesión (`login.php`) y registro (`registro.php`) con diseño dividido en dos columnas, validaciones y manejo de sesiones en PHP.
+* **Dashboard de Escenarios (`public/index.php`):** Visualización en tiempo real del estado de las canchas (*Disponible, Reservada, En uso, Mantenimiento*), tarifas (*Institucional / Externo*) e indicadores KPI.
+* **Consulta y Reserva de Horarios (`disponibilidad.php` → `realizar_reserva.php`):** Filtrado por fecha con consultas preparadas y confirmación de reserva protegida mediante **transacciones SQL (`FOR UPDATE`)** para evitar dobles reservas.
+* **Gestión de Mis Reservas (`mis_reservas.php`):**
+  * Filtros dinámicos por pestañas (*Todas, Activas, Finalizadas, Canceladas*).
+  * Tarjetas con código único (`RES-XXXX`) e ícono por deporte.
+  * **Modal de confirmación personalizado** (sin `confirm()` nativo del navegador) para cancelar reservas pendientes.
+* **Pasarela de Pago Simulada (`pago.php`):** Procesamiento de pago (*Tarjeta, Transferencia, Efectivo*) con actualización segura de estado y generación de comprobante/factura estilizada.
+* **Módulo de Reportes (`reportes.php`):** Cálculo en tiempo real de reservas, horas reservadas, horas consumidas y recaudo estimado (excluyendo canceladas), gráficos con barras de progreso y **exportación directa a CSV**.
+* **Panel de Administración (`admin_panel.php`):** Control exclusivo para el rol `ADMINISTRADOR` que permite supervisar todas las reservas y actualizar sus estados con protección **CSRF**.
+
+---
+
+## 📁 Estructura del Proyecto (`App_web`)
+
 ```text
-C:\xampp\htdocs\sircd\
-```
-*(Se recomienda evitar espacios en el nombre de las carpetas para no generar `%20` en las URLs).*
-
-### 📂 Estructura de archivos
-```text
-App_web_organizado/
+App_web/
 ├── config/
-│   └── conexion.php           # Conexión a MySQL y configuración de sesión
+│   └── conexion.php                 # Conexión a MySQL (base de datos: sircd)
 ├── public/
-│   ├── index.php              # Menú principal (Dashboard)
 │   ├── css/
-│   │   └── estilos.css        # Estilos globales centralizados
-│   └── js/
-├── src/
-│   ├── controllers/
-│   │   ├── cancelar_reserva.php
-│   │   ├── cerrar_sesion.php
-│   │   ├── pago.php
-│   │   ├── procesar_login.php
-│   │   ├── procesar_registro.php
-│   │   └── realizar_reserva.php
-│   ├── models/
-│   └── views/
-│       ├── admin_panel.php
-│       ├── disponibilidad.php
-│       ├── login.php
-│       ├── mis_reservas.php
-│       └── registro.php
-├── database/
-│   └── schema.sql             # Script de la base de datos (por incluir)
-└── README.md
+│   │   └── estilos.css              # Hoja de estilos unificada (CanchasCUN)
+│   └── index.php                    # Dashboard principal (Escenarios deportivos)
+└── src/
+    ├── controllers/
+    │   ├── cancelar_reserva.php     # Lógica de cancelación de reservas
+    │   ├── cerrar_sesion.php        # Cierre seguro de sesión
+    │   ├── pago.php                 # Pasarela simulada y factura
+    │   ├── procesar_login.php       # Validación de credenciales
+    │   ├── procesar_registro.php    # Registro de nuevos usuarios
+    │   └── realizar_reserva.php     # Confirmación con transacción SQL
+    └── views/
+        ├── admin_panel.php          # Gestión de reservas (solo Administrador)
+        ├── disponibilidad.php       # Consulta de horarios por fecha
+        ├── login.php                # Inicio de sesión (split-screen)
+        ├── mis_reservas.php         # Historial, filtros y modal de cancelación
+        ├── registro.php             # Creación de cuenta (split-screen)
+        └── reportes.php             # Métricas, barras de progreso y exportar CSV
 ```
 
-### ✨ Funcionalidades
-#### 👤 Usuario normal
-- Registrarse en el sistema con contraseñas cifradas (`password_hash`)
-- Iniciar y cerrar sesión de forma segura
-- Consultar disponibilidad de canchas por fecha
-- Realizar reservas con transacciones para evitar duplicados
-- Cancelar reservas que se encuentren en estado `PENDIENTE`
-- Simular el pago de la reserva con generación de factura ficticia:
-  - 💳 Tarjeta de Crédito / Débito
-  - 🏦 Transferencia Bancaria
-  - 💵 Efectivo (Ventanilla / Banco)
-- Visualizar el historial de reservas realizadas
+---
 
-#### ⚙️ Administrador
-- Todas las funciones del usuario normal
-- Visualizar **todas** las reservas del sistema
-- Cambiar el estado de las reservas (`PENDIENTE`, `CONFIRMADA`, `COMPLETADA`, `CANCELADA`) con protección CSRF
+## 🛠️ Requisitos e Instalación
 
-### 🧪 ¿Cómo probarlo localmente?
-1. Abrir el panel de **XAMPP** y encender **Apache** y **MySQL**.
-2. Crear la base de datos `sircd` en **phpMyAdmin**.
-3. Importar el archivo `.sql` de la base de datos (ubicado idealmente en `database/schema.sql`).
-4. Si tu tabla `reservas` aún no tiene el campo `metodo_pago`, ejecutar:
-   ```sql
-   ALTER TABLE reservas ADD COLUMN metodo_pago VARCHAR(50) NULL;
-   ```
-5. Abrir el navegador en:
+1. **Servidor local:** XAMPP / WAMP / Laragon con **PHP 8+** y **MySQL/MariaDB**.
+2. **Base de datos:** Asegúrate de tener creada e importada la base de datos **`sircd`** con las tablas `usuarios`, `canchas`, `horarios` y `reservas`.
+3. **Configuración:** Verifica las credenciales de conexión en `App_web/config/conexion.php`.
+4. **Ubicación:** Coloca el proyecto dentro de la carpeta pública del servidor (por ejemplo `htdocs/`).
+5. **Acceso:** Abre en el navegador:
    ```text
-   http://localhost/sircd/src/views/login.php
+   http://localhost/<ruta-de-tu-proyecto>/App_web/src/views/login.php
    ```
-6. **Crear usuarios y administrador:**
-   - Registra un usuario desde `registro.php` para que su contraseña se almacene con un hash válido compatible con `password_verify()`.
-   - Para otorgar permisos de administrador, cambia el campo `tipo_usuario` a `ADMINISTRADOR` en la tabla `usuarios` desde phpMyAdmin.
+
+---
+
+## 🔒 Seguridad Implementada
+
+* **Consultas preparadas (`mysqli_prepare`)** en todo el flujo para prevenir inyección SQL.
+* **Transacciones con bloqueo (`FOR UPDATE`)** al confirmar reservas para evitar condiciones de carrera.
+* **Tokens CSRF** en el cambio de estados del panel de administración (`admin_panel.php`).
+* **Escape de salida HTML (`htmlspecialchars`)** para prevenir ataques XSS.
+* **Control de sesiones y roles** (`ADMINISTRADOR` / usuario estándar) y redirecciones migradas completamente de `.html` a `.php`.
+* **Cabeceras anti-caché** en vistas protegidas y versionado de CSS (`?v=`) para reflejar cambios de diseño al instante.
+
+---
+
+## 🔄 Historial de Actualizaciones Recientes
+
+* **Estandarización visual completa** con `CanchasCUN`: sidebar oscuro fijo, tarjetas KPI con indicadores de color, tablas modernas y diseño responsivo.
+* **Migración de vistas legacy** (`disponibilidad.php`, `mis_reservas.php`, `registro.php`, `realizar_reserva.php`, `pago.php` y `admin_panel.php`) al nuevo layout unificado.
+* **Corrección de rutas antiguas** (ej. redirección `login.html` → `login.php` en `disponibilidad.php`).
+* **Nuevo módulo `reportes.php`** con cálculo de métricas en tiempo real y descarga de reporte en `.csv` compatible con Excel (UTF-8 con BOM).
+* **Modal personalizado de cancelación** en `mis_reservas.php` con cierre por botón, clic externo o tecla `Esc`.
