@@ -11,7 +11,7 @@ $password = $_POST['contraseña'] ?? '';
 
 if ($correo === '' || $password === '') {
     $msg = urlencode("Por favor, completa todos los campos.");
-    header("Location: ../views/login.html?error=$msg");
+    header("Location: ../views/login.php?error=$msg");
     exit;
 }
 
