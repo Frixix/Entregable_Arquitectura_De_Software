@@ -48,6 +48,14 @@ class GestorTarifas:
     def listar_reglas(self) -> list[ReglaTarifa]:
         return list(self._catalogo.values())
 
+    def catalogo(self) -> Dict[str, ReglaTarifa]:
+        """Copia del catálogo indexado por código de escenario."""
+        return dict(self._catalogo)
+
+    def cargar_catalogo(self, catalogo: Dict[str, ReglaTarifa]) -> None:
+        """Reemplaza el catálogo (p. ej. con las tarifas leídas de la base de datos)."""
+        self._catalogo = dict(catalogo)
+
     def actualizar_tarifa(
         self,
         codigo_escenario: str,

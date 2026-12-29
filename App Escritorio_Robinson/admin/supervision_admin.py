@@ -52,6 +52,10 @@ class SupervisorAdmin:
     def listar_escenarios(self) -> List[EscenarioDeportivo]:
         return list(self._escenarios.values())
 
+    def cargar_escenarios(self, escenarios: List[EscenarioDeportivo]) -> None:
+        """Reemplaza el catálogo local por el leído de la base de datos compartida."""
+        self._escenarios = {e.codigo: e for e in escenarios}
+
     def cambiar_estado_escenario(
         self,
         codigo_escenario: str,
