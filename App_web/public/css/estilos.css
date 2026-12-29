@@ -1,0 +1,229 @@
+:root {
+    --color-primario: #2c5f2d;
+    --color-primario-oscuro: #1e421f;
+    --color-secundario: #97bc62;
+    --color-exito: #27ae60;
+    --color-exito-hover: #219653;
+    --color-peligro: #c53030;
+    --color-fondo: #f4f6f8;
+    --color-texto: #333;
+    --color-borde: #ccc;
+    --radio: 8px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: var(--color-fondo);
+    color: var(--color-texto);
+}
+
+/* ===== Login y Registro ===== */
+.fondo-login {
+    background: linear-gradient(135deg, var(--color-primario) 0%, var(--color-secundario) 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.contenedor-login {
+    background: #fff;
+    padding: 40px 30px;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+.contenedor-login h1 {
+    color: var(--color-primario);
+    font-size: 2.2em;
+    margin-bottom: 5px;
+}
+
+.subtitulo {
+    color: #666;
+    font-size: 0.95em;
+    margin-bottom: 25px;
+}
+
+h2 {
+    color: var(--color-texto);
+    margin-bottom: 20px;
+}
+
+.campo {
+    text-align: left;
+    margin-bottom: 18px;
+}
+
+.campo label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    color: #444;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--color-borde);
+    border-radius: 6px;
+    font-size: 1em;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    outline: none;
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 2px rgba(44, 95, 45, 0.2);
+}
+
+/* ===== Layout Principal (compartido entre vistas) ===== */
+.barra-superior {
+    background-color: var(--color-primario);
+    color: #fff;
+    padding: 15px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.barra-superior h2 {
+    color: #fff;
+    margin-bottom: 0;
+}
+
+.contenedor-principal {
+    padding: 30px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.tarjeta {
+    background: #fff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+.volver {
+    display: inline-block;
+    margin-bottom: 15px;
+    color: var(--color-primario);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.volver:hover {
+    text-decoration: underline;
+}
+
+/* ===== Botones ===== */
+.btn-principal {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--color-primario);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.btn-principal:hover {
+    background-color: var(--color-primario-oscuro);
+}
+
+.btn-salir {
+    background-color: var(--color-peligro);
+    color: #fff;
+    padding: 8px 14px;
+    text-decoration: none;
+    border-radius: 6px;
+    margin-left: 12px;
+}
+
+.btn-reservar {
+    background-color: var(--color-exito);
+    color: #fff;
+    padding: 7px 12px;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.btn-reservar:hover {
+    background-color: var(--color-exito-hover);
+}
+
+/* ===== Tablas ===== */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background-color: var(--color-primario);
+    color: #fff;
+}
+
+/* ===== Alertas y Enlaces ===== */
+.alerta {
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 6px;
+    font-size: 0.9em;
+}
+
+.alerta.error {
+    background-color: #fee;
+    color: var(--color-peligro);
+    border: 1px solid #fcc;
+}
+
+.alerta.exito {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #c8e6c9;
+}
+
+.alerta.exito a {
+    color: #2e7d32;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.enlace {
+    margin-top: 20px;
+    font-size: 0.95em;
+}
+
+.enlace a {
+    color: var(--color-primario);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.enlace a:hover {
+    text-decoration: underline;
+}

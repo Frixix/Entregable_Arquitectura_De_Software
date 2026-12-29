@@ -1,4 +1,6 @@
 <?php
+session_start();  // ⚠️ ¡SIEMPRE PRIMERO! Antes de cualquier cosa
+
 include 'conexion.php';
 
 // Verificar que el usuario haya iniciado sesión
@@ -89,4 +91,3 @@ if (!isset($_SESSION['id_usuario'])) {
     </div>
 </body>
 </html>
-
