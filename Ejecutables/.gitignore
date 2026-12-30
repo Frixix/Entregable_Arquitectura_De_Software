@@ -1,0 +1,3 @@
+# El .env lleva la contraseña de la base de datos: nunca se sube.
+.env
+*.csv
