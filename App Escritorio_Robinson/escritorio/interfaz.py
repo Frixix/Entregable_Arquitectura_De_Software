@@ -830,7 +830,7 @@ class InterfazReservas:
                 except RuntimeError as exc:
                     estado_ui["horarios"] = []
                     lbl_aviso.configure(text=str(exc))
-                libres = [h["id_horario"] for h in estado_ui["horarios"] if not h["ocupado"]]
+                libres = [h["id_horario"] for h in estado_ui["horarios"] if not h["ocupado"] and not h["pasado"]]
                 if self.form["id_horario"] not in libres:
                     self.form["id_horario"] = libres[0] if libres else None
 
@@ -848,8 +848,9 @@ class InterfazReservas:
                     text_color=PRIMARIO_HOVER if activo else TEXTO, hover_color=PRIMARIO_CLARO,
                     command=lambda v=h["id_horario"]: (self.form.update(id_horario=v), actualizar()),
                 )
-                if h["ocupado"]:
-                    boton.configure(state="disabled", text=f"{h['texto']}\nocupado", fg_color=FONDO,
+                if h["ocupado"] or h["pasado"]:
+                    motivo = "ocupado" if h["ocupado"] else "ya pasó"
+                    boton.configure(state="disabled", text=f"{h['texto']}\n{motivo}", fg_color=FONDO,
                                     text_color_disabled=TEXTO_SUAVE)
                 boton.grid(row=i // 3, column=i % 3, sticky="ew", padx=4, pady=4)
 

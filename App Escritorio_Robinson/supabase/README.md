@@ -9,6 +9,7 @@ Todo está listo en el código; falta crear el proyecto y conectarlo. Mientras n
    - `01_esquema.sql`: tablas, índices y seguridad.
    - `02_datos_ejemplo.sql`: canchas, horarios y reservas de ejemplo (opcional).
    - `03_cuentas_prueba.sql`: las cuentas `admin / admin` y `user / user`.
+   - `04_web_y_movil.sql`: sesiones de la web y el móvil, y el índice que impide la doble reserva.
 3. En el proyecto, pulsa **Connect** y copia los datos de **Session pooler**. La conexión directa suele fallar en redes sin IPv6.
 4. En `App Escritorio_Robinson/.env`, usa el bloque "Opción Supabase" de `.env.example` con esos datos. Con `APP_CUENTAS_PRUEBA=true`, esas dos cuentas aparecen en el inicio de sesión y se rellenan con un clic.
 5. Comprueba la conexión desde `App Escritorio_Robinson`:
@@ -31,5 +32,5 @@ Todo está listo en el código; falta crear el proyecto y conectarlo. Mientras n
 ## Ten en cuenta
 
 - **Las cuentas de prueba son solo para la entrega.** Bórralas antes de guardar datos reales.
-- **La app web sigue en MySQL.** Si solo el escritorio pasa a Supabase, las reservas de una app no aparecerán en la otra.
-- **La contraseña de la base da acceso total.** Va solo en `.env`, que Git ignora. No distribuyas la app con ese archivo.
+- **La web usa la misma base** con su propio `App_web/.env`. El móvil no se conecta a la base: usa la API de la web.
+- **La contraseña de la base da acceso total.** Va solo en `.env`, que Git ignora. El `.exe` lo lee de su misma carpeta: cópialo solo en equipos de confianza.

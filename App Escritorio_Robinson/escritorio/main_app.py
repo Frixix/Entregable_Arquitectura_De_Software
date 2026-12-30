@@ -20,7 +20,7 @@ import os
 import sys
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, List
 
@@ -288,6 +288,8 @@ class AplicacionReservasEscritorio:
         if cancha is None:
             return []
         ocupados = self.repo.horarios_ocupados(cancha["id_cancha"], fecha)
+        # El mismo día no se reservan horas que ya empezaron.
+        ahora = datetime.now().strftime("%H:%M") if fecha == date.today().isoformat() else ""
         resultado = []
         for h in self._horarios_bd.get(clave, []):
             inicio = hora_texto(h["hora_inicio"])
@@ -297,6 +299,7 @@ class AplicacionReservasEscritorio:
                 "horas": horas_entre(h["hora_inicio"], h["hora_fin"]),
                 "nocturno": int(inicio[:2]) >= HORA_INICIO_NOCHE,
                 "ocupado": int(h["id_horario"]) in ocupados,
+                "pasado": inicio <= ahora,
             })
         return resultado
 
@@ -350,6 +353,8 @@ class AplicacionReservasEscritorio:
             raise KeyError("El horario no pertenece a esta cancha.")
         if disponibles[id_horario]["ocupado"]:
             raise RuntimeError("Ese horario ya está reservado en esa fecha. Elige otro.")
+        if disponibles[id_horario]["pasado"]:
+            raise RuntimeError("Ese horario ya empezó. Elige una hora más tarde u otra fecha.")
         cotizacion = self.cotizar_horario(clave, id_horario)
         id_reserva = self.repo.crear_reserva(
             sesion.id_usuario, self._canchas_bd[clave]["id_cancha"], id_horario, fecha, cotizacion

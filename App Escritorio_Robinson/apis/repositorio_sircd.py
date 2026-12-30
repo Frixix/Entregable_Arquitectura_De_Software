@@ -122,6 +122,8 @@ class RepositorioSIRCD:
         try:
             return self.bd.ejecutar_transaccion(sentencias)
         except Exception as exc:  # noqa: BLE001
+            if "uq_reservas_activas" in str(exc):  # otra persona reservó primero desde otra app
+                raise ErrorBD("Ese horario acaba de ser reservado por otra persona. Elige otro.") from exc
             raise ErrorBD(f"No se pudo guardar en la base de datos: {exc}") from exc
 
     @staticmethod

@@ -8,12 +8,19 @@ dentro de `App Escritorio_Robinson`) sin almacenar credenciales en el código fu
 from __future__ import annotations
 
 import os
+import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Optional, Sequence
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+# En el .exe, el código se extrae en una carpeta temporal: el .env se busca junto al ejecutable.
+BASE_DIR = (
+    Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parent.parent
+)
 
 # Marcador para reutilizar el id generado por la sentencia anterior en una transacción.
 ID_ANTERIOR = "{id_anterior}"
@@ -125,18 +132,25 @@ class ConexionBD:
         try:
             import psycopg  # type: ignore
 
-            self._conexion = psycopg.connect(
-                host=self.config.host,
-                port=self.config.port,
-                dbname=self.config.name,
-                user=self.config.user,
-                password=self.config.password,
-                sslmode=self.config.ssl_mode,
-                connect_timeout=self.config.connect_timeout,
-                # El pooler de Supabase en modo transacción no admite sentencias preparadas.
-                prepare_threshold=None,
-            )
-            return self._conexion
+            # Un corte breve de internet o de DNS no debe dejar la app sin base de datos.
+            for intento in (1, 2, 3):
+                try:
+                    self._conexion = psycopg.connect(
+                        host=self.config.host,
+                        port=self.config.port,
+                        dbname=self.config.name,
+                        user=self.config.user,
+                        password=self.config.password,
+                        sslmode=self.config.ssl_mode,
+                        connect_timeout=self.config.connect_timeout,
+                        # El pooler de Supabase en modo transacción no admite sentencias preparadas.
+                        prepare_threshold=None,
+                    )
+                    return self._conexion
+                except psycopg.OperationalError as exc:
+                    if "resolve host" not in str(exc) or intento == 3:
+                        raise
+                    time.sleep(intento)
         except ImportError:
             pass
 
