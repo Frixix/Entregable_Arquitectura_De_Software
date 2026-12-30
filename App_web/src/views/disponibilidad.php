@@ -1,9 +1,6 @@
 <?php
-require_once '../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../models/reservas.php';
 
 if (!isset($_SESSION['id_usuario'])) {
     header("Location: login.php");
@@ -20,7 +17,7 @@ if ($fecha_dt && $fecha_dt->format('Y-m-d') === $fecha_input) {
 }
 
 // 2. Consulta preparada para evitar inyección SQL
-$stmt = mysqli_prepare(
+$resultado = consultar(
     $conexion,
     "SELECT c.id_cancha, c.nombre, c.deporte, c.tarifa, c.restricciones,
             h.id_horario, h.hora_inicio, h.hora_fin
@@ -35,11 +32,10 @@ $stmt = mysqli_prepare(
              AND r.fecha_reserva = ?
              AND r.estado NOT IN ('CANCELADA')
        )
-     ORDER BY c.nombre, h.hora_inicio"
-);
-mysqli_stmt_bind_param($stmt, "s", $fecha_seleccionada);
-mysqli_stmt_execute($stmt);
-$resultado = mysqli_stmt_get_result($stmt);
+     ORDER BY c.nombre, h.hora_inicio",
+    [$fecha_seleccionada]
+)->fetchAll();
+$resultado = array_filter($resultado, fn($h) => !horario_ya_empezo($fecha_seleccionada, $h['hora_inicio']));
 
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
@@ -111,7 +107,7 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
                     <button type="submit" class="btn-principal btn-auto">Consultar</button>
                 </form>
 
-                <?php if ($resultado && mysqli_num_rows($resultado) > 0): ?>
+                <?php if ($resultado): ?>
                     <div class="tabla-wrapper">
                         <table class="tabla-canchas">
                             <thead>
@@ -125,7 +121,7 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php while ($fila = mysqli_fetch_assoc($resultado)): ?>
+                                <?php foreach ($resultado as $fila): ?>
                                 <tr>
                                     <td><strong><?php echo $e($fila['nombre']); ?></strong></td>
                                     <td><?php echo $e($fila['deporte']); ?></td>
@@ -136,7 +132,7 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
                                         <a href="../controllers/realizar_reserva.php?id_cancha=<?php echo (int) $fila['id_cancha']; ?>&id_horario=<?php echo (int) $fila['id_horario']; ?>&fecha=<?php echo urlencode($fecha_seleccionada); ?>" class="btn-reservar-sm">Reservar</a>
                                     </td>
                                 </tr>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
@@ -148,4 +144,3 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
     </div>
 </body>
 </html>
-<?php mysqli_stmt_close($stmt); ?>

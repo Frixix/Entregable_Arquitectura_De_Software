@@ -1,9 +1,5 @@
 <?php
-require_once '../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/conexion.php';
 
 if (!isset($_SESSION['id_usuario'])) {
     header("Location: login.php");
@@ -22,22 +18,20 @@ if (isset($_GET['exportar']) && $_GET['exportar'] === 'csv') {
     $salida = fopen('php://output', 'w');
     // BOM UTF-8 para que Excel muestre bien las tildes
     fprintf($salida, chr(0xEF) . chr(0xBB) . chr(0xBF));
-    fputcsv($salida, ['ID Reserva', 'Fecha', 'Cancha', 'Deporte', 'Horario', 'Usuario', 'Tipo', 'Estado', 'Tarifa']);
+    fputcsv($salida, ['ID Reserva', 'Fecha', 'Cancha', 'Deporte', 'Horario', 'Usuario', 'Tipo', 'Estado', 'Valor']);
 
     $sql_csv = "SELECT r.id_reserva, r.fecha_reserva, c.nombre AS cancha, c.deporte,
-                       CONCAT(LEFT(h.hora_inicio, 5), ' - ', LEFT(h.hora_fin, 5)) AS horario,
-                       u.nombre_completo, u.tipo_usuario, r.estado, c.tarifa
+                       CONCAT(LEFT(CAST(h.hora_inicio AS CHAR(8)), 5), ' - ', LEFT(CAST(h.hora_fin AS CHAR(8)), 5)) AS horario,
+                       u.nombre_completo, u.tipo_usuario, r.estado,
+                       COALESCE(NULLIF(r.monto_final, 0), c.tarifa) AS valor
                 FROM reservas r
                 JOIN canchas c ON r.id_cancha = c.id_cancha
                 JOIN horarios h ON r.id_horario = h.id_horario
                 JOIN usuarios u ON r.id_usuario = u.id_usuario
                 WHERE r.estado NOT IN ('CANCELADA')
                 ORDER BY r.fecha_reserva DESC";
-    $res_csv = mysqli_query($conexion, $sql_csv);
-    if ($res_csv) {
-        while ($row = mysqli_fetch_assoc($res_csv)) {
-            fputcsv($salida, $row);
-        }
+    foreach (consultar($conexion, $sql_csv) as $row) {
+        fputcsv($salida, $row);
     }
     fclose($salida);
     exit;
@@ -52,13 +46,12 @@ $horas_consumidas = 0;
 $recaudo_estimado = 0.0;
 
 $sql_kpi = "SELECT COUNT(*) AS total,
-                   COALESCE(SUM(c.tarifa), 0) AS recaudo,
-                   SUM(CASE WHEN r.estado = 'FINALIZADA' THEN 1 ELSE 0 END) AS finalizadas
+                   COALESCE(SUM(COALESCE(NULLIF(r.monto_final, 0), c.tarifa)), 0) AS recaudo,
+                   SUM(CASE WHEN r.estado = 'COMPLETADA' THEN 1 ELSE 0 END) AS finalizadas
             FROM reservas r
             JOIN canchas c ON r.id_cancha = c.id_cancha
             WHERE r.estado NOT IN ('CANCELADA')";
-$res_kpi = mysqli_query($conexion, $sql_kpi);
-if ($res_kpi && $kpi = mysqli_fetch_assoc($res_kpi)) {
+if ($kpi = consultar($conexion, $sql_kpi)->fetch()) {
     $total_reservas = (int) $kpi['total'];
     $horas_reservadas = $total_reservas; // 1 bloque = 1 h
     $horas_consumidas = (int) $kpi['finalizadas'];
@@ -72,16 +65,9 @@ $sql_tipo = "SELECT u.tipo_usuario, COUNT(*) AS cantidad
              JOIN usuarios u ON r.id_usuario = u.id_usuario
              WHERE r.estado NOT IN ('CANCELADA')
              GROUP BY u.tipo_usuario";
-$res_tipo = mysqli_query($conexion, $sql_tipo);
-if ($res_tipo) {
-    while ($row = mysqli_fetch_assoc($res_tipo)) {
-        $tipo_bd = strtoupper(trim($row['tipo_usuario'] ?? ''));
-        if ($tipo_bd === 'EXTERNO') {
-            $por_tipo['Externo'] += (int) $row['cantidad'];
-        } else {
-            $por_tipo['Institucional'] += (int) $row['cantidad'];
-        }
-    }
+foreach (consultar($conexion, $sql_tipo) as $row) {
+    $tipo = $row['tipo_usuario'] === 'EXTERNO' ? 'Externo' : 'Institucional';
+    $por_tipo[$tipo] += (int) $row['cantidad'];
 }
 $max_tipo = max(1, $total_reservas);
 
@@ -93,17 +79,10 @@ $sql_cancha = "SELECT c.nombre,
                LEFT JOIN reservas r ON c.id_cancha = r.id_cancha
                GROUP BY c.id_cancha, c.nombre
                ORDER BY c.nombre";
-$res_cancha = mysqli_query($conexion, $sql_cancha);
 $max_horas = 1;
-if ($res_cancha) {
-    while ($row = mysqli_fetch_assoc($res_cancha)) {
-        $h = (int) $row['horas'];
-        if ($h > $max_horas) $max_horas = $h;
-        $por_cancha[] = [
-            'nombre' => $row['nombre'],
-            'horas' => $h
-        ];
-    }
+foreach (consultar($conexion, $sql_cancha) as $row) {
+    $max_horas = max($max_horas, (int) $row['horas']);
+    $por_cancha[] = ['nombre' => $row['nombre'], 'horas' => (int) $row['horas']];
 }
 
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');

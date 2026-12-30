@@ -1,9 +1,5 @@
 <?php
-require_once '../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/conexion.php';
 
 if (!isset($_SESSION['id_usuario'])) {
     header("Location: login.php");
@@ -13,18 +9,16 @@ if (!isset($_SESSION['id_usuario'])) {
 $id_usuario = (int) $_SESSION['id_usuario'];
 
 // Consulta preparada para obtener las reservas del usuario
-$stmt = mysqli_prepare(
+$filas = consultar(
     $conexion,
     "SELECT r.id_reserva, r.fecha_reserva, r.estado, c.nombre, c.deporte, h.hora_inicio, h.hora_fin
      FROM reservas r
      JOIN canchas c ON r.id_cancha = c.id_cancha
      JOIN horarios h ON r.id_horario = h.id_horario
      WHERE r.id_usuario = ?
-     ORDER BY r.fecha_reserva DESC, h.hora_inicio DESC"
+     ORDER BY r.fecha_reserva DESC, h.hora_inicio DESC",
+    [$id_usuario]
 );
-mysqli_stmt_bind_param($stmt, "i", $id_usuario);
-mysqli_stmt_execute($stmt);
-$resultado = mysqli_stmt_get_result($stmt);
 
 $reservas = [];
 $contadores = [
@@ -34,14 +28,14 @@ $contadores = [
     'canceladas' => 0
 ];
 
-while ($fila = mysqli_fetch_assoc($resultado)) {
+foreach ($filas as $fila) {
     $estado = strtoupper(trim($fila['estado']));
     $contadores['todas']++;
 
     if ($estado === 'CANCELADA') {
         $categoria = 'canceladas';
         $contadores['canceladas']++;
-    } elseif ($estado === 'FINALIZADA') {
+    } elseif ($estado === 'COMPLETADA') {
         $categoria = 'finalizadas';
         $contadores['finalizadas']++;
     } else {
@@ -54,7 +48,6 @@ while ($fila = mysqli_fetch_assoc($resultado)) {
     $fila['estado_upper'] = $estado;
     $reservas[] = $fila;
 }
-mysqli_stmt_close($stmt);
 
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
@@ -158,7 +151,7 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
                             $clase_pill = 'pendiente';
                             $clase_dot = 'naranja';
                             $texto_estado = 'Pendiente';
-                        } elseif ($estado === 'FINALIZADA') {
+                        } elseif ($estado === 'COMPLETADA') {
                             $clase_pill = 'finalizada';
                             $clase_dot = 'verde';
                             $texto_estado = 'Finalizada';

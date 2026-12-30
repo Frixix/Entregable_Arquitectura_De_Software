@@ -1,5 +1,6 @@
 <?php
-require_once '../../config/conexion.php';
+require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../models/usuarios.php';
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: ../views/login.php");
@@ -15,27 +16,10 @@ if ($correo === '' || $password === '') {
     exit;
 }
 
-$stmt = mysqli_prepare(
-    $conexion,
-    "SELECT id_usuario, nombre_completo, tipo_usuario, password_hash
-     FROM usuarios
-     WHERE correo = ? AND activo = 1
-     LIMIT 1"
-);
-mysqli_stmt_bind_param($stmt, "s", $correo);
-mysqli_stmt_execute($stmt);
-$resultado = mysqli_stmt_get_result($stmt);
-$fila = mysqli_fetch_assoc($resultado);
-mysqli_stmt_close($stmt);
+$fila = validar_credenciales($conexion, $correo, $password);
 
-// Verificar la contraseña contra el hash almacenado en la base de datos
-if ($fila && password_verify($password, $fila['password_hash'])) {
-    // Prevenir fijación de sesión
-    session_regenerate_id(true);
-
-    $_SESSION['id_usuario'] = $fila['id_usuario'];
-    $_SESSION['nombre'] = $fila['nombre_completo'];
-    $_SESSION['tipo_usuario'] = $fila['tipo_usuario'];
+if ($fila) {
+    abrir_sesion_de($fila);
 
     if ($fila['tipo_usuario'] === 'ADMINISTRADOR') {
         header("Location: ../views/admin_panel.php");

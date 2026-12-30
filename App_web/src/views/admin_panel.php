@@ -1,9 +1,6 @@
 <?php
-require_once '../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../models/reservas.php';
 
 // Verificar que sea administrador
 if (!isset($_SESSION['id_usuario']) || ($_SESSION['tipo_usuario'] ?? '') !== 'ADMINISTRADOR') {
@@ -30,21 +27,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cambiar_estado'])) {
     } elseif (!$id_reserva || $id_reserva <= 0 || !in_array($nuevo_estado, $estados_permitidos, true)) {
         $mensaje = '<div class="alerta error">❌ Datos no válidos para actualizar la reserva.</div>';
     } else {
-        $stmt = mysqli_prepare($conexion, "UPDATE reservas SET estado = ? WHERE id_reserva = ?");
-        mysqli_stmt_bind_param($stmt, "si", $nuevo_estado, $id_reserva);
-
-        if (mysqli_stmt_execute($stmt)) {
+        try {
+            cambiar_estado_reserva($conexion, $id_reserva, $nuevo_estado);
             $mensaje = '<div class="alerta exito">✅ Estado actualizado correctamente.</div>';
-        } else {
-            error_log("Error al actualizar estado de reserva ($id_reserva): " . mysqli_stmt_error($stmt));
+        } catch (ErrorReserva $ex) {
+            $mensaje = '<div class="alerta error">❌ ' . htmlspecialchars($ex->getMessage(), ENT_QUOTES, 'UTF-8') . '</div>';
+        } catch (PDOException $ex) {
+            error_log("Error al actualizar estado de reserva ($id_reserva): " . $ex->getMessage());
             $mensaje = '<div class="alerta error">❌ Error al actualizar el estado.</div>';
         }
-        mysqli_stmt_close($stmt);
     }
 }
 
 // Leer todas las reservas del sistema
-$reservas = mysqli_query(
+$reservas = consultar(
     $conexion,
     "SELECT r.id_reserva, r.fecha_reserva, r.estado, c.nombre AS cancha, u.nombre_completo AS usuario,
             h.hora_inicio, h.hora_fin
@@ -53,7 +49,7 @@ $reservas = mysqli_query(
      JOIN usuarios u ON r.id_usuario = u.id_usuario
      JOIN horarios h ON r.id_horario = h.id_horario
      ORDER BY r.fecha_reserva DESC, h.hora_inicio DESC"
-);
+)->fetchAll();
 
 $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 
@@ -148,7 +144,7 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
             <section class="card">
                 <h3 style="margin-bottom: 18px; font-size: 17px;">Todas las reservas del sistema</h3>
 
-                <?php if ($reservas && mysqli_num_rows($reservas) > 0): ?>
+                <?php if ($reservas): ?>
                     <div class="tabla-wrapper">
                         <table class="tabla-canchas">
                             <thead>
@@ -163,7 +159,7 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php while ($fila = mysqli_fetch_assoc($reservas)): ?>
+                                <?php foreach ($reservas as $fila): ?>
                                     <?php
                                     $estado = strtoupper(trim($fila['estado']));
                                     $codigo = 'RES-' . str_pad((string) (int) $fila['id_reserva'], 4, '0', STR_PAD_LEFT);
@@ -205,7 +201,7 @@ $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($
                                             </form>
                                         </td>
                                     </tr>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>

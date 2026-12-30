@@ -24,12 +24,16 @@ Plataforma web para la gestión y reserva de escenarios deportivos universitario
 ```text
 App_web/
 ├── config/
-│   └── conexion.php                 # Conexión a MySQL (base de datos: sircd)
+│   ├── conexion.php                 # Conexión PDO a Supabase o MySQL, según el .env
+│   ├── sesion.php                   # Sesiones de la web y del móvil
+│   └── api.php                      # Respuestas JSON de la API
+├── api/                             # Servicios para la aplicación móvil
 ├── public/
 │   ├── css/
 │   │   └── estilos.css              # Hoja de estilos unificada (CanchasCUN)
 │   └── index.php                    # Dashboard principal (Escenarios deportivos)
 └── src/
+    ├── models/                      # Reglas de usuarios y reservas (web y API)
     ├── controllers/
     │   ├── cancelar_reserva.php     # Lógica de cancelación de reservas
     │   ├── cerrar_sesion.php        # Cierre seguro de sesión
@@ -50,9 +54,9 @@ App_web/
 
 ## 🛠️ Requisitos e Instalación
 
-1. **Servidor local:** XAMPP / WAMP / Laragon con **PHP 8+** y **MySQL/MariaDB**.
-2. **Base de datos:** Asegúrate de tener creada e importada la base de datos **`sircd`** con las tablas `usuarios`, `canchas`, `horarios` y `reservas`.
-3. **Configuración:** Verifica las credenciales de conexión en `App_web/config/conexion.php`.
+1. **Servidor local:** XAMPP / WAMP / Laragon con **PHP 8.1+** y las extensiones `pdo_pgsql` (Supabase) o `pdo_mysql` (MySQL).
+2. **Base de datos:** Asegúrate de tener creada e importada la base de datos **`sircd`** con las tablas `usuarios`, `canchas`, `horarios` y `reservas`, o el proyecto de Supabase con los scripts de `App Escritorio_Robinson/supabase`.
+3. **Configuración:** Copia `.env.example` como `.env` y escribe los datos de conexión. Sin `.env` se usa MySQL local (`root`, sin contraseña).
 4. **Ubicación:** Coloca el proyecto dentro de la carpeta pública del servidor (por ejemplo `htdocs/`).
 5. **Acceso:** Abre en el navegador:
    ```text
@@ -63,7 +67,7 @@ App_web/
 
 ## 🔒 Seguridad Implementada
 
-* **Consultas preparadas (`mysqli_prepare`)** en todo el flujo para prevenir inyección SQL.
+* **Consultas preparadas (PDO)** en todo el flujo para prevenir inyección SQL.
 * **Transacciones con bloqueo (`FOR UPDATE`)** al confirmar reservas para evitar condiciones de carrera.
 * **Tokens CSRF** en el cambio de estados del panel de administración (`admin_panel.php`).
 * **Escape de salida HTML (`htmlspecialchars`)** para prevenir ataques XSS.

@@ -1,9 +1,6 @@
 <?php
-require_once '../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../models/reservas.php';
 
 if (!isset($_SESSION['id_usuario'])) {
     header("Location: ../views/login.php");
@@ -21,20 +18,17 @@ if (!$id_reserva || $id_reserva <= 0) {
 $id_usuario = (int) $_SESSION['id_usuario'];
 
 // 2. Consulta preparada para obtener la reserva del usuario
-$stmt_sel = mysqli_prepare(
+$reserva = consultar(
     $conexion,
-    "SELECT r.id_reserva, r.fecha_reserva, r.estado, c.nombre, c.deporte, c.tarifa, h.hora_inicio, h.hora_fin, u.nombre_completo
+    "SELECT r.id_reserva, r.fecha_reserva, r.estado, r.monto_final, c.nombre, c.deporte,
+            h.hora_inicio, h.hora_fin, u.nombre_completo
      FROM reservas r
      JOIN canchas c ON r.id_cancha = c.id_cancha
      JOIN horarios h ON r.id_horario = h.id_horario
      JOIN usuarios u ON r.id_usuario = u.id_usuario
-     WHERE r.id_reserva = ? AND r.id_usuario = ?"
-);
-mysqli_stmt_bind_param($stmt_sel, "ii", $id_reserva, $id_usuario);
-mysqli_stmt_execute($stmt_sel);
-$resultado = mysqli_stmt_get_result($stmt_sel);
-$reserva = mysqli_fetch_assoc($resultado);
-mysqli_stmt_close($stmt_sel);
+     WHERE r.id_reserva = ? AND r.id_usuario = ?",
+    [$id_reserva, $id_usuario]
+)->fetch();
 
 if (!$reserva) {
     $msg = urlencode("Reserva no encontrada o no te pertenece.");
@@ -50,26 +44,19 @@ $metodos_permitidos = ['Tarjeta', 'Transferencia', 'Efectivo'];
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $metodo_pago = $_POST['metodo_pago'] ?? '';
 
-    if ($reserva['estado'] !== 'PENDIENTE') {
-        $error = "Esta reserva ya no se encuentra en estado PENDIENTE.";
-    } elseif (!in_array($metodo_pago, $metodos_permitidos, true)) {
+    if (!in_array($metodo_pago, $metodos_permitidos, true)) {
         $error = "Método de pago no válido.";
     } else {
-        // 3. UPDATE seguro validando dueño y estado PENDIENTE
-        $stmt_upd = mysqli_prepare(
-            $conexion,
-            "UPDATE reservas SET estado = 'CONFIRMADA', metodo_pago = ? WHERE id_reserva = ? AND id_usuario = ? AND estado = 'PENDIENTE'"
-        );
-        mysqli_stmt_bind_param($stmt_upd, "sii", $metodo_pago, $id_reserva, $id_usuario);
-        $ejecutado = mysqli_stmt_execute($stmt_upd);
-        $filas = mysqli_stmt_affected_rows($stmt_upd);
-        mysqli_stmt_close($stmt_upd);
-
-        if ($ejecutado && $filas > 0) {
+        // 3. Confirma la reserva y genera pago, comprobante e historial en una transacción
+        try {
+            $pago = registrar_pago($conexion, $id_reserva, $id_usuario, strtoupper($metodo_pago), 'APROBADO', 'web');
             $metodo_pago_validado = $metodo_pago;
             $mostrarFactura = true;
-        } else {
-            $error = "No se pudo confirmar el pago. Verifica el estado de tu reserva.";
+        } catch (ErrorReserva $ex) {
+            $error = $ex->getMessage();
+        } catch (PDOException $ex) {
+            error_log("Error al registrar pago: " . $ex->getMessage());
+            $error = "No se pudo confirmar el pago. Intenta nuevamente.";
         }
     }
 }
@@ -239,7 +226,7 @@ $codigo_reserva = 'RES-' . str_pad((string) (int) $reserva['id_reserva'], 4, '0'
 
                     <div class="resumen-total">
                         <span>Total a pagar</span>
-                        <strong>$<?php echo number_format((float) $reserva['tarifa'], 0, ',', '.'); ?></strong>
+                        <strong>$<?php echo number_format((float) $reserva['monto_final'], 0, ',', '.'); ?></strong>
                     </div>
 
                     <form method="POST">
@@ -256,7 +243,7 @@ $codigo_reserva = 'RES-' . str_pad((string) (int) $reserva['id_reserva'], 4, '0'
                 <?php else: ?>
                     <div class="factura-header">
                         <h3>🧾 FACTURA SIMULADA CanchasCUN</h3>
-                        <p>Comprobante N° <strong><?php echo $e($codigo_reserva); ?></strong></p>
+                        <p>Comprobante N° <strong><?php echo $e($pago['numero_factura']); ?></strong> · Reserva <?php echo $e($codigo_reserva); ?></p>
                     </div>
 
                     <div class="resumen-fila">
@@ -282,7 +269,7 @@ $codigo_reserva = 'RES-' . str_pad((string) (int) $reserva['id_reserva'], 4, '0'
 
                     <div class="resumen-total">
                         <span>Total pagado</span>
-                        <strong>$<?php echo number_format((float) $reserva['tarifa'], 0, ',', '.'); ?></strong>
+                        <strong>$<?php echo number_format((float) $reserva['monto_final'], 0, ',', '.'); ?></strong>
                     </div>
 
                     <div class="factura-metodo-box">

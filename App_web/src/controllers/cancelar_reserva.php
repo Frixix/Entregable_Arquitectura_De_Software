@@ -1,5 +1,6 @@
 <?php
-require_once '../../config/conexion.php';
+require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../models/reservas.php';
 
 if (!isset($_SESSION['id_usuario'])) {
     header("Location: ../views/login.php");
@@ -15,21 +16,12 @@ if (!$id_reserva || $id_reserva <= 0) {
     exit;
 }
 
-$stmt = mysqli_prepare(
-    $conexion,
-    "UPDATE reservas SET estado = 'CANCELADA' WHERE id_reserva = ? AND id_usuario = ? AND estado = 'PENDIENTE'"
-);
-mysqli_stmt_bind_param($stmt, "ii", $id_reserva, $_SESSION['id_usuario']);
-$ejecutado = mysqli_stmt_execute($stmt);
-$filas_afectadas = mysqli_stmt_affected_rows($stmt);
-mysqli_stmt_close($stmt);
-
-if ($ejecutado && $filas_afectadas > 0) {
+try {
+    cancelar_reserva($conexion, $id_reserva, (int) $_SESSION['id_usuario'], 'la web');
     $msg = urlencode("Reserva cancelada correctamente.");
     header("Location: ../views/mis_reservas.php?exito=$msg");
-} else {
-    $msg = urlencode("No se pudo cancelar la reserva (no existe, no te pertenece o ya no está PENDIENTE).");
-    header("Location: ../views/mis_reservas.php?error=$msg");
+} catch (ErrorReserva $e) {
+    header("Location: ../views/mis_reservas.php?error=" . urlencode($e->getMessage()));
 }
 exit;
 ?>

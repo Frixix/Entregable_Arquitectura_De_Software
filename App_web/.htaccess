@@ -1,0 +1,4 @@
+# Nadie debe poder descargar el .env ni otros archivos de configuración.
+<FilesMatch "^\.|^Dockerfile|\.(md|json|example)$">
+    Require all denied
+</FilesMatch>

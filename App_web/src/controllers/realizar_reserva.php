@@ -1,9 +1,6 @@
 <?php
-require_once '../../config/conexion.php';
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../models/reservas.php';
 
 if (!isset($_SESSION['id_usuario'])) {
     header("Location: ../views/login.php");
@@ -27,19 +24,14 @@ if (!$id_cancha || $id_cancha <= 0 || !$id_horario || $id_horario <= 0 || !$fech
 $error = '';
 
 // 2. Obtener datos de la cancha y horario con consulta preparada
-$stmt_cancha = mysqli_prepare(
+$cancha = consultar(
     $conexion,
-    "SELECT c.nombre, c.deporte, c.tarifa, h.hora_inicio, h.hora_fin
+    "SELECT c.id_cancha, c.nombre, c.deporte, c.tarifa, h.hora_inicio, h.hora_fin
      FROM canchas c
      JOIN horarios h ON c.id_cancha = h.id_cancha
-     WHERE c.id_cancha = ? AND h.id_horario = ? AND c.estado = 'DISPONIBLE' AND h.activo = 1
-     LIMIT 1"
-);
-mysqli_stmt_bind_param($stmt_cancha, "ii", $id_cancha, $id_horario);
-mysqli_stmt_execute($stmt_cancha);
-$resultado = mysqli_stmt_get_result($stmt_cancha);
-$cancha = mysqli_fetch_assoc($resultado);
-mysqli_stmt_close($stmt_cancha);
+     WHERE c.id_cancha = ? AND h.id_horario = ? AND c.estado = 'DISPONIBLE' AND h.activo = 1",
+    [$id_cancha, $id_horario]
+)->fetch();
 
 if (!$cancha) {
     $msg = urlencode("La cancha o el horario seleccionado no está disponible.");
@@ -47,47 +39,31 @@ if (!$cancha) {
     exit;
 }
 
-// 3. Procesar la reserva usando una transacción
+$cotizacion = calcular_cotizacion(
+    $cancha,
+    $_SESSION['tipo_usuario'],
+    descuentos_vigentes($conexion),
+    horas_entre($cancha['hora_inicio'], $cancha['hora_fin'])
+);
+
+// 3. Procesar la reserva (el modelo la guarda en una transacción)
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $id_usuario = (int) $_SESSION['id_usuario'];
-    $estado = "PENDIENTE";
-
-    mysqli_begin_transaction($conexion);
-
     try {
-        // Comprobar con bloqueo (FOR UPDATE) que la cancha siga libre
-        $stmt_verif = mysqli_prepare(
+        crear_reserva(
             $conexion,
-            "SELECT id_reserva FROM reservas
-             WHERE id_cancha = ? AND id_horario = ? AND fecha_reserva = ? AND estado NOT IN ('CANCELADA')
-             LIMIT 1 FOR UPDATE"
+            (int) $_SESSION['id_usuario'],
+            $_SESSION['tipo_usuario'],
+            $id_cancha,
+            $id_horario,
+            $fecha_reserva,
+            'la web'
         );
-        mysqli_stmt_bind_param($stmt_verif, "iis", $id_cancha, $id_horario, $fecha_reserva);
-        mysqli_stmt_execute($stmt_verif);
-        mysqli_stmt_store_result($stmt_verif);
-        $ocupada = mysqli_stmt_num_rows($stmt_verif) > 0;
-        mysqli_stmt_close($stmt_verif);
-
-        if ($ocupada) {
-            mysqli_rollback($conexion);
-            $error = "¡Lo sentimos! Esta cancha acaba de ser reservada por otro usuario.";
-        } else {
-            $stmt_ins = mysqli_prepare(
-                $conexion,
-                "INSERT INTO reservas (id_usuario, id_cancha, id_horario, fecha_reserva, estado)
-                 VALUES (?, ?, ?, ?, ?)"
-            );
-            mysqli_stmt_bind_param($stmt_ins, "iiiss", $id_usuario, $id_cancha, $id_horario, $fecha_reserva, $estado);
-            mysqli_stmt_execute($stmt_ins);
-            mysqli_stmt_close($stmt_ins);
-
-            mysqli_commit($conexion);
-            $msg = urlencode("Reserva realizada correctamente.");
-            header("Location: ../views/mis_reservas.php?exito=$msg");
-            exit;
-        }
-    } catch (mysqli_sql_exception $ex) {
-        mysqli_rollback($conexion);
+        $msg = urlencode("Reserva realizada correctamente.");
+        header("Location: ../views/mis_reservas.php?exito=$msg");
+        exit;
+    } catch (ErrorReserva $ex) {
+        $error = $ex->getMessage();
+    } catch (PDOException $ex) {
         error_log("Error al realizar reserva: " . $ex->getMessage());
         $error = "Ocurrió un error al realizar la reserva. Intenta nuevamente.";
     }
@@ -237,9 +213,16 @@ $es_voleibol = (stripos($cancha['deporte'], 'volei') !== false);
                     <strong><?php echo $es_admin ? 'Administrador' : 'Institucional'; ?></strong>
                 </div>
 
+                <?php if ($cotizacion['valor_descuento'] > 0): ?>
+                    <div class="resumen-fila">
+                        <span><?php echo $e($cotizacion['nombre_descuento']); ?></span>
+                        <strong>-$<?php echo number_format($cotizacion['valor_descuento'], 0, ',', '.'); ?></strong>
+                    </div>
+                <?php endif; ?>
+
                 <div class="resumen-total">
                     <span>Total</span>
-                    <strong>$<?php echo number_format((float) $cancha['tarifa'], 0, ',', '.'); ?></strong>
+                    <strong>$<?php echo number_format($cotizacion['monto_final'], 0, ',', '.'); ?></strong>
                 </div>
 
                 <form method="POST">

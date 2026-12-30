@@ -1,7 +1,6 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../src/models/reservas.php';
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
@@ -18,39 +17,53 @@ $es_admin = ($tipo_usuario === 'ADMINISTRADOR');
 $partes = preg_split('/\s+/', trim($_SESSION['nombre'] ?? 'U'));
 $iniciales = strtoupper(substr($partes[0], 0, 1) . (isset($partes[1]) ? substr($partes[1], 0, 1) : ''));
 
-// Datos base de escenarios (puedes conectarlos a la tabla `canchas` si la tienes)
-$canchas = [
-    [
-        'nombre' => 'Cancha Multiple A',
-        'deporte' => 'Microfutbol / Baloncesto',
-        'estado' => 'Disponible',
-        'icono' => '⚽',
-        'clase_icono' => '',
-        'tarifa_inst' => '$17.500 / h',
-        'tarifa_ext' => '$35.000 / h',
-        'nota' => 'Calzado deportivo limpio obligatorio; no ingreso de alimentos.'
-    ],
-    [
-        'nombre' => 'Cancha Sintetica Norte',
-        'deporte' => 'Futbol 5',
-        'estado' => 'Disponible',
-        'icono' => '⚽',
-        'clase_icono' => '',
-        'tarifa_inst' => '$30.000 / h',
-        'tarifa_ext' => '$60.000 / h',
-        'nota' => 'Guayos de multitaco permitidos; no taches metalicos.'
-    ],
-    [
-        'nombre' => 'Coliseo Voleibol 1',
-        'deporte' => 'Voleibol',
-        'estado' => 'Mantenimiento',
-        'icono' => '🏐',
-        'clase_icono' => 'azul',
-        'tarifa_inst' => '$12.500 / h',
-        'tarifa_ext' => '$25.000 / h',
-        'nota' => 'En revision de piso y malla; no disponible para reservas.'
-    ]
-];
+// Escenarios: se leen de la base de datos, así reflejan lo que se cambie desde el escritorio
+$descuentos = descuentos_vigentes($conexion);
+$nombres_estado = ['DISPONIBLE' => 'Disponible', 'MANTENIMIENTO' => 'Mantenimiento', 'INACTIVA' => 'Inactiva'];
+$pesos = fn($valor) => '$' . number_format((float) $valor, 0, ',', '.') . ' / h';
+// Horas ya reservadas hoy en cada cancha, para mostrarlas en su tarjeta
+$horas_hoy = [];
+foreach (consultar(
+    $conexion,
+    "SELECT r.id_cancha, h.hora_inicio, h.hora_fin
+     FROM reservas r JOIN horarios h ON h.id_horario = r.id_horario
+     WHERE r.fecha_reserva = ? AND r.estado <> 'CANCELADA'
+     ORDER BY h.hora_inicio",
+    [date('Y-m-d')]
+) as $r) {
+    $horas_hoy[$r['id_cancha']][] = substr($r['hora_inicio'], 0, 5) . '–' . substr($r['hora_fin'], 0, 5);
+}
+
+$canchas = [];
+foreach (consultar(
+    $conexion,
+    'SELECT id_cancha, nombre, deporte, tarifa, estado, restricciones FROM canchas ORDER BY nombre'
+) as $c) {
+    $es_voleibol = stripos($c['deporte'], 'volei') !== false;
+    $canchas[] = [
+        'nombre' => $c['nombre'],
+        'deporte' => $c['deporte'],
+        'estado' => $nombres_estado[$c['estado']],
+        'icono' => $es_voleibol ? '🏐' : '⚽',
+        'clase_icono' => $es_voleibol ? 'azul' : '',
+        'tarifa_inst' => $pesos(calcular_cotizacion($c, 'USUARIO', $descuentos)['monto_final']),
+        'tarifa_ext' => $pesos($c['tarifa']),
+        'nota' => $c['restricciones'] ?? '',
+        'reservas_hoy' => $horas_hoy[$c['id_cancha']] ?? [],
+    ];
+}
+
+// Indicadores de hoy: "En uso" es una reserva confirmada cuyo horario está corriendo.
+$total_por_estado = array_count_values(array_column($canchas, 'estado'));
+$hoy = consultar(
+    $conexion,
+    "SELECT COUNT(DISTINCT r.id_cancha) AS reservadas,
+            COUNT(DISTINCT CASE WHEN r.estado = 'CONFIRMADA' AND ? BETWEEN h.hora_inicio AND h.hora_fin
+                                THEN r.id_cancha END) AS en_uso
+     FROM reservas r JOIN horarios h ON h.id_horario = r.id_horario
+     WHERE r.fecha_reserva = ? AND r.estado IN ('PENDIENTE', 'CONFIRMADA', 'MODIFICADA')",
+    [date('H:i:s'), date('Y-m-d')]
+)->fetch();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -106,19 +119,19 @@ $canchas = [
             <section class="kpi-grid">
                 <div class="kpi-card verde">
                     <div class="kpi-label"><span class="dot verde"></span> Disponible</div>
-                    <div class="kpi-value">2</div>
+                    <div class="kpi-value"><?php echo $total_por_estado['Disponible'] ?? 0; ?></div>
                 </div>
                 <div class="kpi-card naranja">
-                    <div class="kpi-label"><span class="dot naranja"></span> Reservada</div>
-                    <div class="kpi-value">0</div>
+                    <div class="kpi-label"><span class="dot naranja"></span> Canchas con reserva hoy</div>
+                    <div class="kpi-value"><?php echo $hoy['reservadas']; ?></div>
                 </div>
                 <div class="kpi-card azul">
                     <div class="kpi-label"><span class="dot azul"></span> En uso</div>
-                    <div class="kpi-value">0</div>
+                    <div class="kpi-value"><?php echo $hoy['en_uso']; ?></div>
                 </div>
                 <div class="kpi-card rojo">
                     <div class="kpi-label"><span class="dot rojo"></span> Mantenimiento</div>
-                    <div class="kpi-value">1</div>
+                    <div class="kpi-value"><?php echo $total_por_estado['Mantenimiento'] ?? 0; ?></div>
                 </div>
             </section>
 
@@ -152,6 +165,9 @@ $canchas = [
                         </div>
 
                         <p class="cancha-nota">ℹ <?php echo htmlspecialchars($c['nota'], ENT_QUOTES, 'UTF-8'); ?></p>
+                        <?php if ($c['reservas_hoy']): ?>
+                            <p class="cancha-nota">📅 Reservada hoy: <strong><?php echo implode(', ', $c['reservas_hoy']); ?></strong></p>
+                        <?php endif; ?>
 
                         <?php if ($disponible): ?>
                             <a href="../src/views/disponibilidad.php" class="btn-principal">Reservar</a>

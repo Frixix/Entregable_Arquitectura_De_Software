@@ -1,7 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/conexion.php';
 if (isset($_SESSION['id_usuario'])) {
     header("Location: " . (($_SESSION['tipo_usuario'] ?? '') === 'ADMINISTRADOR' ? "admin_panel.php" : "../../public/index.php"));
     exit;
@@ -41,7 +39,7 @@ $e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                 <form action="../controllers/procesar_login.php" method="POST">
                     <div class="campo">
                         <label for="correo">Correo o código de usuario</label>
-                        <input type="email" id="correo" name="correo" placeholder="correo@ejemplo.com" required>
+                        <input type="text" id="correo" name="correo" placeholder="correo@ejemplo.com o tu código" required>
                     </div>
                     <div class="campo">
                         <label for="contraseña">Contraseña</label>

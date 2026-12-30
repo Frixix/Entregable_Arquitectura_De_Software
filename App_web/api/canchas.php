@@ -1,22 +1,15 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-require_once '../config/conexion.php';
+require_once __DIR__ . '/../config/api.php';
 
-$resultado = mysqli_query(
-    $conexion,
-    "SELECT id_cancha, nombre, deporte, tarifa, estado FROM canchas ORDER BY nombre"
-);
-
+$descuentos = descuentos_vigentes($conexion);
 $canchas = [];
-if ($resultado) {
-    while ($fila = mysqli_fetch_assoc($resultado)) {
-        $fila['id_cancha'] = (int) $fila['id_cancha'];
-        $fila['tarifa'] = (float) $fila['tarifa'];
-        $canchas[] = $fila;
-    }
+foreach (consultar(
+    $conexion,
+    'SELECT id_cancha, nombre, deporte, tarifa, estado, restricciones FROM canchas ORDER BY nombre'
+) as $c) {
+    $c['id_cancha'] = (int) $c['id_cancha'];
+    $c['tarifa'] = (float) $c['tarifa'];
+    $c['tarifa_institucional'] = calcular_cotizacion($c, 'USUARIO', $descuentos)['monto_final'];
+    $canchas[] = $c;
 }
-
-echo json_encode([
-    'ok' => true,
-    'canchas' => $canchas
-]);
+responder(['ok' => true, 'canchas' => $canchas]);
