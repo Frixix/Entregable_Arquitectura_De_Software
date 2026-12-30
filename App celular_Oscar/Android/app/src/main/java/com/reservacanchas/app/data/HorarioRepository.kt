@@ -12,11 +12,11 @@ object HorarioRepository {
         return try {
             executor.submit(Callable<List<Horario>> {
                 val res = UsuarioRepository.getJson("${UsuarioRepository.BASE_URL}horarios.php")
-                    ?: return@Callable horariosPorDefecto()
+                    ?: return@Callable emptyList()
 
-                if (!res.optBoolean("ok", false)) return@Callable horariosPorDefecto()
+                if (!res.optBoolean("ok", false)) return@Callable emptyList()
 
-                val arr = res.optJSONArray("horarios") ?: return@Callable horariosPorDefecto()
+                val arr = res.optJSONArray("horarios") ?: return@Callable emptyList()
                 val lista = mutableListOf<Horario>()
 
                 for (i in 0 until arr.length()) {
@@ -27,23 +27,17 @@ object HorarioRepository {
                             idCancha = obj.getInt("id_cancha"),
                             horaInicio = obj.optString("hora_inicio", "").take(5),
                             horaFin = obj.optString("hora_fin", "").take(5),
-                            activo = obj.optInt("activo", 1) == 1
+                            activo = obj.optInt("activo", 1) == 1,
+                            tarifaBase = obj.optDouble("tarifa_base", 0.0),
+                            valorDescuento = obj.optDouble("valor_descuento", 0.0),
+                            montoFinal = obj.optDouble("monto_final", 0.0)
                         )
                     )
                 }
-                lista.ifEmpty { horariosPorDefecto() }
+                lista
             }).get()
         } catch (e: Exception) {
-            horariosPorDefecto()
+            emptyList()
         }
     }
-
-    private fun horariosPorDefecto(): List<Horario> = listOf(
-        Horario(1, 1, "08:00", "09:00", true),
-        Horario(2, 1, "09:00", "10:00", true),
-        Horario(3, 1, "16:00", "17:00", true),
-        Horario(4, 2, "17:00", "18:00", true),
-        Horario(5, 2, "18:00", "19:00", true),
-        Horario(6, 3, "10:00", "11:00", true)
-    )
 }

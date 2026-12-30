@@ -59,13 +59,9 @@ Desarrollar una aplicación móvil que facilite el acceso a los servicios de res
 
 ## 6. Arquitectura e integración
 
-La aplicación está organizada por paquetes y utiliza repositorios locales para las operaciones de demostración.
+La aplicación está organizada por paquetes. Los repositorios de `data` consultan la API de `App_web/api`, que trabaja sobre la base compartida en Supabase. La aplicación nunca se conecta directamente a la base de datos.
 
-La base de datos compartida del proyecto es `sircd`, desarrollada en MariaDB 10.4.32.
-
-La integración definitiva se realizará mediante una API REST común, respetando la estructura de datos y los acuerdos establecidos por el equipo.
-
-El módulo Android no debe conectarse directamente a MariaDB ni crear una base de datos paralela.
+La dirección de la API se define en `Android/gradle.properties`, en `sircd.apiUrl`. Al iniciar sesión, el servidor entrega un identificador que se envía en la cabecera `X-Sesion`.
 
 ## 7. Estado de las pruebas
 
@@ -81,27 +77,10 @@ Se han realizado pruebas locales de:
 - Identificación de pagos pendientes y aprobados.
 - Compilación de las pantallas principales.
 
+- Capa de datos contra la API y Supabase: inicio de sesión, precios, disponibilidad, reserva, rechazo de una reserva repetida, cancelación y pago.
+
 ## 8. Limitaciones actuales
 
-- Los datos de usuarios y reservas se gestionan mediante repositorios locales de demostración.
 - Los pagos no utilizan una pasarela bancaria real.
-- La persistencia definitiva depende del backend y de MariaDB.
-- La autenticación segura mediante el backend está pendiente.
-- La integración con los módulos web y de escritorio está pendiente de pruebas.
-
-## 9. Actividades pendientes
-
-1. Completar las validaciones de seguridad de contraseñas.
-2. Confirmar la disponibilidad de la API REST.
-3. Coordinar los endpoints y contratos de datos con el responsable de la base de datos.
-4. Integrar el inicio de sesión y registro con el backend.
-5. Conectar las operaciones de canchas y reservas.
-6. Implementar la persistencia de pagos y comprobantes.
-7. Realizar pruebas de integración con los módulos web y de escritorio.
-8. Sincronizar y validar los cambios finales en GitHub.
-
-## 10. Estado del módulo
-
-El módulo móvil cuenta con una interfaz funcional y pruebas locales de sus principales operaciones. Se encuentra pendiente la integración definitiva con el backend y la base de datos compartida SIRCD.
-
-**Responsable del módulo móvil:** Oscar.
+- La aplicación necesita conexión a internet.
+- Falta revisar las pantallas en un teléfono con la API publicada.

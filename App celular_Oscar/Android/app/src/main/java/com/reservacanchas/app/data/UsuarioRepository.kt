@@ -1,6 +1,7 @@
 package com.reservacanchas.app.data
 
 import android.util.Log
+import com.reservacanchas.app.BuildConfig
 import com.reservacanchas.app.models.Usuario
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -13,8 +14,11 @@ import java.util.concurrent.Executors
 
 object UsuarioRepository {
 
-    const val BASE_URL =
-        "http://192.168.1.6/ACA%20ARQUITECTURA%20DE%20SOFTWARE/Entregable_Arquitectura_De_Software/App_web/api/"
+    const val BASE_URL = BuildConfig.API_URL
+
+    /** Identifica al usuario ante la API: el servidor lo entrega al iniciar sesión. */
+    @Volatile
+    private var sesion: String = ""
 
     private val executor = Executors.newSingleThreadExecutor()
     private var usuarioActual: Usuario? = null
@@ -54,19 +58,7 @@ object UsuarioRepository {
                 val response = postJson("${BASE_URL}login.php", payload) ?: return@Callable null
                 if (!response.optBoolean("ok", false)) return@Callable null
 
-                val u = response.getJSONObject("usuario")
-                val usuario = Usuario(
-                    idUsuario = u.getInt("id_usuario"),
-                    tipoUsuario = u.optString("tipo_usuario", "USUARIO"),
-                    codigoUsuario = if (u.isNull("codigo_usuario")) null else u.optString("codigo_usuario"),
-                    nombreCompleto = u.optString("nombre_completo", ""),
-                    correo = u.optString("correo", correo.trim()),
-                    telefono = if (u.isNull("telefono")) null else u.optString("telefono"),
-                    activo = true,
-                    contrasena = ""
-                )
-                usuarioActual = usuario
-                usuario
+                abrirSesion(response)
             }).get()
         } catch (e: Exception) {
             Log.e("SIRCD_API", "Error en validarAcceso: ${e.message}", e)
@@ -91,19 +83,7 @@ object UsuarioRepository {
                 val response = postJson("${BASE_URL}registro.php", payload) ?: return@Callable null
                 if (!response.optBoolean("ok", false)) return@Callable null
 
-                val idNuevo = response.optInt("id_usuario", 0)
-                val usuario = Usuario(
-                    idUsuario = idNuevo,
-                    tipoUsuario = "USUARIO",
-                    codigoUsuario = "USR-${idNuevo.toString().padStart(6, '0')}",
-                    nombreCompleto = nombre.trim(),
-                    correo = correo.trim(),
-                    telefono = telefono.trim().ifEmpty { null },
-                    activo = true,
-                    contrasena = ""
-                )
-                usuarioActual = usuario
-                usuario
+                abrirSesion(response)
             }).get()
         } catch (e: Exception) {
             Log.e("SIRCD_API", "Error en registrarUsuario: ${e.message}", e)
@@ -111,11 +91,30 @@ object UsuarioRepository {
         }
     }
 
+    /** Guarda la sesión y el usuario que devuelven login.php y registro.php. */
+    private fun abrirSesion(response: JSONObject): Usuario {
+        val u = response.getJSONObject("usuario")
+        val usuario = Usuario(
+            idUsuario = u.getInt("id_usuario"),
+            tipoUsuario = u.optString("tipo_usuario", "USUARIO"),
+            codigoUsuario = if (u.isNull("codigo_usuario")) null else u.optString("codigo_usuario"),
+            nombreCompleto = u.optString("nombre_completo", ""),
+            correo = u.optString("correo", ""),
+            telefono = if (u.isNull("telefono")) null else u.optString("telefono"),
+            activo = true,
+            contrasena = ""
+        )
+        sesion = response.getString("sesion")
+        usuarioActual = usuario
+        return usuario
+    }
+
     internal fun getJson(urlStr: String): JSONObject? {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 8000
-            readTimeout = 8000
+            setRequestProperty("X-Sesion", sesion)
+            connectTimeout = 15000
+            readTimeout = 15000
         }
         return try {
             val code = conn.responseCode
@@ -134,8 +133,9 @@ object UsuarioRepository {
     internal fun postJson(urlStr: String, body: JSONObject): JSONObject? {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
-            connectTimeout = 8000
-            readTimeout = 8000
+            setRequestProperty("X-Sesion", sesion)
+            connectTimeout = 15000
+            readTimeout = 15000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
         }
@@ -147,7 +147,7 @@ object UsuarioRepository {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
-            Log.d("SIRCD_API", "POST $urlStr -> HTTP $code | $text")
+            Log.d("SIRCD_API", "POST $urlStr -> HTTP $code")
             JSONObject(text)
         } catch (e: Exception) {
             Log.e("SIRCD_API", "ERROR POST $urlStr: ${e.message}", e)

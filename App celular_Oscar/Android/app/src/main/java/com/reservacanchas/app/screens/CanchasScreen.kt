@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,7 +24,7 @@ import java.util.Locale
 
 @Composable
 fun CanchasScreen(onVolver: () -> Unit) {
-    val canchas = CanchaRepository.obtenerCanchasPrueba()
+    val canchas = remember { CanchaRepository.obtenerCanchasPrueba() }
     val totalDisponibles = canchas.count { it.estado == "DISPONIBLE" }
     val totalMantenimiento = canchas.count { it.estado != "DISPONIBLE" }
 
@@ -205,7 +206,7 @@ fun CanchasScreen(onVolver: () -> Unit) {
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "${formatoMoneda.format(cancha.tarifa * 0.5)} / h",
+                                        text = "${formatoMoneda.format(cancha.tarifaInstitucional)} / h",
                                         fontSize = 14.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = TextoPrincipal

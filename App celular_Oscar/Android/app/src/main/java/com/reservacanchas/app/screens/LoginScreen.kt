@@ -224,11 +224,7 @@ fun LoginScreen(
 
                             when {
                                 correoLimpio.isBlank() || contrasena.isBlank() -> {
-                                    mensaje = "Ingresa tu correo y contraseña."
-                                }
-                                !android.util.Patterns.EMAIL_ADDRESS
-                                    .matcher(correoLimpio).matches() -> {
-                                    mensaje = "Ingresa un correo electrónico válido."
+                                    mensaje = "Ingresa tu correo o código y tu contraseña."
                                 }
                                 else -> {
                                     teclado?.hide()
@@ -237,7 +233,7 @@ fun LoginScreen(
                                         contrasena = contrasena
                                     )
                                     if (usuario == null) {
-                                        mensaje = "Correo o contraseña incorrectos."
+                                        mensaje = "No se pudo entrar. Revisa tus datos y tu conexión."
                                     } else {
                                         onLoginExitoso(usuario)
                                     }

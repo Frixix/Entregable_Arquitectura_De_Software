@@ -28,7 +28,8 @@ object CanchaRepository {
                             deporte = obj.optString("deporte", ""),
                             tarifa = obj.optDouble("tarifa", 0.0),
                             estado = obj.optString("estado", "DISPONIBLE"),
-                            restricciones = if (obj.isNull("restricciones")) "" else obj.optString("restricciones", "")
+                            restricciones = if (obj.isNull("restricciones")) "" else obj.optString("restricciones", ""),
+                            tarifaInstitucional = obj.optDouble("tarifa_institucional", obj.optDouble("tarifa", 0.0))
                         )
                     )
                 }

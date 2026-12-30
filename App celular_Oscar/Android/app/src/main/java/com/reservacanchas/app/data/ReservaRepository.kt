@@ -19,7 +19,7 @@ object ReservaRepository {
         return try {
             val remotas = executor.submit(Callable<List<Reserva>> {
                 val res = UsuarioRepository.getJson(
-                    "${UsuarioRepository.BASE_URL}mis_reservas.php?id_usuario=${usuario.idUsuario}"
+                    "${UsuarioRepository.BASE_URL}mis_reservas.php"
                 ) ?: return@Callable reservas.toList()
 
                 if (!res.optBoolean("ok", false)) return@Callable reservas.toList()
@@ -64,13 +64,9 @@ object ReservaRepository {
         return try {
             val ok = executor.submit(Callable<Boolean> {
                 val payload = JSONObject().apply {
-                    put("id_usuario", nuevaReserva.idUsuario)
                     put("id_cancha", nuevaReserva.idCancha)
                     put("id_horario", nuevaReserva.idHorario)
                     put("fecha_reserva", nuevaReserva.fechaReserva)
-                    put("tarifa_base", nuevaReserva.tarifaBase)
-                    put("valor_descuento", nuevaReserva.valorDescuento)
-                    put("monto_final", nuevaReserva.montoFinal)
                 }
                 val res = UsuarioRepository.postJson(
                     "${UsuarioRepository.BASE_URL}reservar.php",
@@ -80,6 +76,7 @@ object ReservaRepository {
                 res.optBoolean("ok", false)
             }).get()
 
+            DisponibilidadRepository.olvidar()
             if (ok) obtenerReservasPrueba()
             ok
         } catch (e: Exception) {
@@ -175,6 +172,7 @@ object ReservaRepository {
             }).get()
 
             if (ok) {
+                DisponibilidadRepository.olvidar()
                 obtenerReservasPrueba()
             }
             ok

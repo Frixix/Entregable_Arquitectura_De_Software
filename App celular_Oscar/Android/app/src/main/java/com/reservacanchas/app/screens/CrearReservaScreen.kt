@@ -32,19 +32,21 @@ fun CrearReservaScreen(
     onVolver: () -> Unit,
     onConfirmar: () -> Unit
 ) {
-    val cancha = CanchaRepository.obtenerCanchasPrueba()
-        .find { it.idCancha == idCancha }
+    val cancha = remember {
+        CanchaRepository.obtenerCanchasPrueba().find { it.idCancha == idCancha }
+    }
 
-    val horario = HorarioRepository.obtenerHorariosPrueba()
-        .find { it.idHorario == idHorario }
+    val horario = remember {
+        HorarioRepository.obtenerHorariosPrueba().find { it.idHorario == idHorario }
+    }
 
     val formatoMoneda = NumberFormat.getCurrencyInstance(Locale("es", "CO")).apply {
         maximumFractionDigits = 0
     }
 
-    val tarifa = cancha?.tarifa ?: 0.0
-    val descuento = 0.0
-    val total = tarifa - descuento
+    val tarifa = horario?.tarifaBase ?: 0.0
+    val descuento = horario?.valorDescuento ?: 0.0
+    val total = horario?.montoFinal ?: 0.0
 
     var mensajeError by remember { mutableStateOf("") }
 

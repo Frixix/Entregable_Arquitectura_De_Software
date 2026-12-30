@@ -7,5 +7,6 @@ data class Cancha(
     val deporte: String,
     val tarifa: Double,
     val estado: String,
-    val restricciones: String
+    val restricciones: String,
+    val tarifaInstitucional: Double = tarifa
 )

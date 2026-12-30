@@ -30,8 +30,8 @@ fun DisponibilidadScreen(
     onVolver: () -> Unit,
     onContinuar: (Int, Int, String) -> Unit
 ) {
-    val canchas = CanchaRepository.obtenerCanchasPrueba()
-    val horarios = HorarioRepository.obtenerHorariosPrueba()
+    val canchas = remember { CanchaRepository.obtenerCanchasPrueba() }
+    val horarios = remember { HorarioRepository.obtenerHorariosPrueba() }
 
     var canchaSeleccionadaId by remember { mutableIntStateOf(1) }
     var horarioSeleccionadoId by remember { mutableIntStateOf(0) }

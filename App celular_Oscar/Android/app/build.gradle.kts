@@ -16,6 +16,9 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        // Dirección de la API web: se cambia en gradle.properties (sircd.apiUrl).
+        buildConfigField("String", "API_URL", "\"${providers.gradleProperty("sircd.apiUrl").get()}\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -33,6 +36,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
