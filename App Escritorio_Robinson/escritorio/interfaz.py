@@ -77,6 +77,14 @@ ICONOS_DISCIPLINA = {
 }
 
 
+# Cuentas de supabase/03_cuentas_prueba.sql: (rótulo, usuario, contraseña).
+# Solo se muestran en el inicio de sesión con APP_CUENTAS_PRUEBA=true en el .env.
+CUENTAS_PRUEBA = (
+    ("Administrador", "admin", "admin"),
+    ("Usuario", "user", "user"),
+)
+
+
 def icono_de(disciplina: str) -> tuple[str, str]:
     """Busca el icono por palabra clave: sirve para 'Fútbol', 'Futbol 5' o 'Microfutbol / Baloncesto'."""
     texto = unicodedata.normalize("NFKD", disciplina.lower()).encode("ascii", "ignore").decode()
@@ -394,8 +402,10 @@ class InterfazReservas:
         self.root.after(100, lambda: entrada_id.winfo_exists() and entrada_id.focus_set())
 
     def _formulario_login_bd(self, cuerpo) -> None:
-        """Ingreso con la misma cuenta de la app web (tabla `usuarios` de sircd)."""
-        self._etiqueta(cuerpo, "Usa la misma cuenta de la app web", suave=True).pack(anchor="w", pady=(2, 20))
+        """Ingreso con una cuenta de la tabla `usuarios` de sircd."""
+        con_prueba = os.getenv("APP_CUENTAS_PRUEBA", "").strip().lower() == "true"
+        self._etiqueta(cuerpo, "Ingresa con tu cuenta o elige una de prueba" if con_prueba
+                       else "Usa la misma cuenta de la app web", suave=True).pack(anchor="w", pady=(2, 20))
 
         self._etiqueta(cuerpo, "Correo o código de usuario", fuente=self.f_pequena_negrita).pack(anchor="w", pady=(0, 4))
         entrada_id = ctk.CTkEntry(cuerpo, height=42, corner_radius=10, border_color=BORDE, font=self.f_normal,
@@ -413,8 +423,11 @@ class InterfazReservas:
         error.pack(anchor="w", pady=(10, 0))
         self._etiqueta(cuerpo, "●  Conectado a la base de datos compartida", fuente=self.f_pequena,
                        text_color=EXITO_TEXTO).pack(anchor="w", pady=(6, 0))
-        self._etiqueta(cuerpo, "¿No tienes cuenta? Regístrate en la app web.", suave=True,
-                       fuente=self.f_pequena).pack(anchor="w")
+        if con_prueba:
+            self._cuentas_prueba(cuerpo, entrada_id, entrada_clave, error)
+        else:
+            self._etiqueta(cuerpo, "¿No tienes cuenta? Regístrate en la app web.", suave=True,
+                           fuente=self.f_pequena).pack(anchor="w")
 
         def entrar(_e=None) -> None:
             try:
@@ -427,6 +440,27 @@ class InterfazReservas:
 
         self.root.bind("<Return>", entrar)
         self.root.after(100, lambda: entrada_id.winfo_exists() and entrada_id.focus_set())
+
+    def _cuentas_prueba(self, cuerpo, entrada_id, entrada_clave, error) -> None:
+        """Botones que rellenan el usuario y la contraseña de una cuenta de prueba."""
+        def rellenar(usuario: str, clave: str) -> None:
+            for entrada, valor in ((entrada_id, usuario), (entrada_clave, clave)):
+                entrada.delete(0, "end")
+                entrada.insert(0, valor)
+            error.configure(text="")
+            entrada_clave.focus_set()
+
+        self._etiqueta(cuerpo, "Cuentas de prueba · clic para rellenar", fuente=self.f_pequena_negrita).pack(
+            anchor="w", pady=(16, 6))
+        fila = ctk.CTkFrame(cuerpo, fg_color="transparent")
+        fila.pack(fill="x")
+        for i, (rotulo, usuario, clave) in enumerate(CUENTAS_PRUEBA):
+            fila.grid_columnconfigure(i, weight=1, uniform="cuentas")
+            ctk.CTkButton(
+                fila, text=f"{rotulo}\n{usuario} / {clave}", height=54, corner_radius=10, font=self.f_pequena_negrita,
+                fg_color=PRIMARIO_CLARO, hover_color=PRIMARIO_CLARO_HOVER, text_color=PRIMARIO,
+                command=lambda u=usuario, c=clave: rellenar(u, c),
+            ).grid(row=0, column=i, sticky="ew", padx=(0, 5) if i == 0 else (5, 0))
 
     def cerrar_sesion(self) -> None:
         self.app.cerrar_sesion()

@@ -18,6 +18,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Marcador para reutilizar el id generado por la sentencia anterior en una transacción.
 ID_ANTERIOR = "{id_anterior}"
 
+# Motores aceptados en DB_ENGINE. Supabase es PostgreSQL.
+MOTORES_POSTGRES = ("postgresql", "postgres", "supabase")
+
 
 def cargar_entorno_local(ruta_env: Optional[Path] = None) -> None:
     """Carga variables desde `.env` local si existe, sin sobrescribir variables activas."""
@@ -52,16 +55,22 @@ class ConfiguracionBD:
     @classmethod
     def desde_entorno(cls) -> "ConfiguracionBD":
         cargar_entorno_local()
+        engine = os.getenv("DB_ENGINE", "mysql").strip().lower()
+        puerto = os.getenv("DB_PORT", "").strip() or ("5432" if engine in MOTORES_POSTGRES else "3306")
         return cls(
-            engine=os.getenv("DB_ENGINE", "mysql").strip().lower(),
+            engine=engine,
             host=os.getenv("DB_HOST", "").strip(),
-            port=int(os.getenv("DB_PORT", "3306")),
+            port=int(puerto),
             name=os.getenv("DB_NAME", "").strip(),
             user=os.getenv("DB_USER", "").strip(),
             password=os.getenv("DB_PASSWORD", ""),
             ssl_mode=os.getenv("DB_SSL_MODE", "prefer").strip(),
             connect_timeout=int(os.getenv("DB_CONNECT_TIMEOUT", "8")),
         )
+
+    @property
+    def es_postgres(self) -> bool:
+        return self.engine in MOTORES_POSTGRES
 
     def esta_completa(self) -> bool:
         return all([self.engine, self.host, self.name, self.user])
@@ -88,14 +97,25 @@ class ConexionBD:
         self._conexion: Any = None
 
     def conectar(self) -> Any:
-        """Abre una conexión según el motor configurado en variables de entorno."""
+        """
+        Devuelve una conexión según el motor configurado en variables de entorno.
+
+        En PostgreSQL se reutiliza la que ya está abierta: Supabase está en internet y
+        abrir una por consulta tarda cerca de un segundo cada vez.
+        """
+        if self._conexion is not None and not self._conexion.closed:
+            return self._conexion
+        self._conexion = None
         if not self.config.esta_completa():
             raise RuntimeError(
                 "Configuración de BD incompleta. Define DB_ENGINE, DB_HOST, DB_NAME y DB_USER en .env."
             )
 
-        if self.config.engine in {"postgresql", "postgres"}:
-            return self._conectar_postgres()
+        if self.config.es_postgres:
+            conexion = self._conectar_postgres()
+            # Cada lectura se confirma sola; las escrituras abren su propia transacción.
+            conexion.autocommit = True
+            return conexion
         if self.config.engine == "mysql":
             return self._conectar_mysql()
 
@@ -113,6 +133,8 @@ class ConexionBD:
                 password=self.config.password,
                 sslmode=self.config.ssl_mode,
                 connect_timeout=self.config.connect_timeout,
+                # El pooler de Supabase en modo transacción no admite sentencias preparadas.
+                prepare_threshold=None,
             )
             return self._conexion
         except ImportError:
@@ -171,22 +193,33 @@ class ConexionBD:
         except Exception as exc:  # noqa: BLE001 - diagnóstico seguro hacia UI
             return False, f"Sin conexión a BD compartida: {exc}"
         finally:
-            self.cerrar()
+            self._liberar()
 
     def consultar(self, sql: str, params: Optional[Iterable[Any]] = None) -> list[dict[str, Any]]:
         """Ejecuta una consulta de lectura parametrizada y devuelve filas como diccionarios."""
+        valores = tuple(params or ())
+        reutilizada = self._conexion is not None
+        try:
+            return self._leer(sql, valores)
+        except Exception:
+            # Si la conexión reutilizada se había caído, se abre otra y se repite una vez.
+            if not reutilizada or (self._conexion is not None and not self._conexion.closed):
+                raise
+            return self._leer(sql, valores)
+
+    def _leer(self, sql: str, valores: tuple) -> list[dict[str, Any]]:
         conn = self.conectar()
         try:
             cursor = conn.cursor()
             try:
-                cursor.execute(sql, tuple(params or ()))
+                cursor.execute(sql, valores)
                 columnas = [col[0] for col in (cursor.description or ())]
                 filas = cursor.fetchall()
                 return [dict(zip(columnas, fila)) for fila in filas]
             finally:
                 cursor.close()
         finally:
-            self.cerrar()
+            self._liberar()
 
     def ejecutar_transaccion(self, sentencias: Sequence[tuple[str, Iterable[Any]]]) -> list[int]:
         """
@@ -194,20 +227,23 @@ class ConexionBD:
 
         Cada sentencia puede usar el marcador `{id_anterior}` dentro de sus parámetros
         (como valor literal) para recibir el id generado por la sentencia previa.
-        Devuelve la lista de ids autogenerados (`lastrowid`) de cada sentencia.
+        Devuelve la lista de ids autogenerados de cada sentencia (0 si no es un INSERT).
         Si alguna falla, se revierte todo (rollback).
         """
+        if self.config.es_postgres:
+            self.consultar("SELECT 1")  # reconecta aquí si hace falta: una escritura no se repite
         conn = self.conectar()
         ids: list[int] = []
         try:
+            if self.config.es_postgres:
+                conn.autocommit = False
             cursor = conn.cursor()
             try:
                 for sql, params in sentencias:
                     valores = tuple(
                         (ids[-1] if ids else None) if p == ID_ANTERIOR else p for p in (params or ())
                     )
-                    cursor.execute(sql, valores)
-                    ids.append(int(getattr(cursor, "lastrowid", 0) or 0))
+                    ids.append(self._ejecutar_y_obtener_id(cursor, sql, valores))
                 conn.commit()
             except Exception:
                 conn.rollback()
@@ -216,6 +252,30 @@ class ConexionBD:
                 cursor.close()
             return ids
         finally:
+            if self.config.es_postgres and not conn.closed:
+                conn.autocommit = True
+            self._liberar()
+
+    def _ejecutar_y_obtener_id(self, cursor: Any, sql: str, valores: tuple) -> int:
+        """
+        Ejecuta una sentencia y devuelve el id generado, según el motor.
+
+        MySQL lo entrega en `lastrowid`. PostgreSQL no tiene ese dato, así que en los
+        INSERT se pide con `RETURNING *`: la primera columna de cada tabla es su id.
+        """
+        if not self.config.es_postgres:
+            cursor.execute(sql, valores)
+            return int(getattr(cursor, "lastrowid", 0) or 0)
+
+        if not sql.lstrip().upper().startswith("INSERT"):
+            cursor.execute(sql, valores)
+            return 0
+        cursor.execute(f"{sql} RETURNING *", valores)
+        return int(cursor.fetchone()[0])
+
+    def _liberar(self) -> None:
+        """Cierra la conexión tras usarla, salvo en PostgreSQL, donde se reutiliza."""
+        if not self.config.es_postgres:
             self.cerrar()
 
     def cerrar(self) -> None:

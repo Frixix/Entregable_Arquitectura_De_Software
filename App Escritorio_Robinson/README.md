@@ -32,6 +32,10 @@ python -m pip install -r requirements.txt
 .\ejecucion\run_app.ps1
 ```
 
+## Usar Supabase en lugar de MySQL
+
+La app funciona con MySQL/MariaDB (por defecto) o con PostgreSQL en Supabase; se elige con `DB_ENGINE` en el `.env`. El esquema convertido y los pasos están en [`supabase/README.md`](supabase/README.md).
+
 ## Conexión con la base de datos `sircd`
 
 Al abrir la app se prueba la conexión configurada en `.env`:

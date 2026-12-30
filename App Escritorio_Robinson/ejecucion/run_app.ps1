@@ -15,7 +15,10 @@ try {
         Write-Host "Aviso: no se encontró '.env'. Usando configuración por defecto (.env.example como plantilla)." -ForegroundColor Yellow
     }
 
-    python -c "import customtkinter, mysql.connector, bcrypt" 2>$null
+    # Con "Stop", PowerShell 5.1 aborta si python escribe un error, antes de poder instalar lo que falta.
+    $ErrorActionPreference = "Continue"
+    python -c "import customtkinter, mysql.connector, psycopg, bcrypt" 2>$null
+    $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Instalando dependencias (requirements.txt)..." -ForegroundColor Cyan
         python -m pip install -r requirements.txt

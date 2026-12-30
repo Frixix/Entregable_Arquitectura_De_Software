@@ -5,7 +5,8 @@ Sigue exactamente la estructura definida por el equipo de base de datos:
 `usuarios`, `canchas`, `horarios`, `reservas`, `historial_reservas`,
 `descuentos_usuarios`, `pagos` y `comprobantes`. No crea ni altera tablas.
 
-Toda consulta es parametrizada (marcador `%s`, compatible con mysql-connector).
+Toda consulta es parametrizada (marcador `%s`) y válida tanto en MySQL/MariaDB como
+en PostgreSQL (Supabase).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ class ErrorBD(RuntimeError):
 
 
 def hora_texto(valor: Any) -> str:
-    """Convierte TIME de MySQL (timedelta / time / str) a 'HH:MM'."""
+    """Convierte TIME de la BD (timedelta en MySQL, time en PostgreSQL, o str) a 'HH:MM'."""
     if isinstance(valor, timedelta):
         total = int(valor.total_seconds())
         return f"{total // 3600:02d}:{(total % 3600) // 60:02d}"
@@ -137,7 +138,9 @@ class RepositorioSIRCD:
         """Busca un usuario activo por correo o código de usuario."""
         filas = self._consultar(
             "SELECT id_usuario, tipo_usuario, codigo_usuario, nombre_completo, correo, password_hash "
-            "FROM usuarios WHERE (correo = %s OR codigo_usuario = %s) AND activo = 1 LIMIT 1",
+            # LOWER: PostgreSQL distingue mayúsculas al comparar; MySQL no.
+            "FROM usuarios WHERE (LOWER(correo) = LOWER(%s) OR LOWER(codigo_usuario) = LOWER(%s)) "
+            "AND activo = 1 LIMIT 1",
             (identificador, identificador),
         )
         return filas[0] if filas else None
